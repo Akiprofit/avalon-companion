@@ -79,6 +79,19 @@ void main() {
       .widget<RoomCodeCard>(find.byKey(const Key('table_host_code')))
       .code;
 
+  /// Opens the composition picker from the board and accepts the official set.
+  Future<void> startMatch(WidgetTester tester) async {
+    await tester.ensureVisible(
+      find.byKey(const Key('table_host_start_button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_start_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('composition_picker')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('composition_start')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('the board shows a code, a QR and an empty table', (
     tester,
   ) async {
@@ -317,19 +330,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.ensureVisible(
-      find.byKey(const Key('table_host_start_button')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('table_host_start_button')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ConfirmationDialog),
-        matching: find.text('Start the match'),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await startMatch(tester);
 
     expect(find.byKey(const Key('table_host_deal')), findsOneWidget);
     expect(find.text('Not dealt'), findsOneWidget);
@@ -413,19 +414,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.ensureVisible(
-      find.byKey(const Key('table_host_start_button')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('table_host_start_button')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ConfirmationDialog),
-        matching: find.text('Start the match'),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await startMatch(tester);
 
     await tester.ensureVisible(find.byKey(const Key('table_host_deal')));
     await tester.pumpAndSettle();
@@ -489,19 +478,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.ensureVisible(
-      find.byKey(const Key('table_host_start_button')),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('table_host_start_button')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ConfirmationDialog),
-        matching: find.text('Start the match'),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await startMatch(tester);
     await tester.ensureVisible(find.byKey(const Key('table_host_deal')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('table_host_deal')));
@@ -539,6 +516,79 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('End the night'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the picker starts the exact set the MC built', (tester) async {
+    await pumpBoard(tester);
+    final code = codeOnBoard(tester);
+
+    final phones = <FakeSocketPair>[];
+    for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
+      final pair = transport.accept();
+      pair.phone.send(HelloMessage(code: code, name: name).encode());
+      phones.add(pair);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.ensureVisible(
+      find.byKey(const Key('table_host_start_button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_start_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Characters at the table'), findsOneWidget);
+    expect(find.text('3 / 3'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
+
+    PrimaryButton startButton() => tester.widget<PrimaryButton>(
+      find.byKey(const Key('composition_start')),
+    );
+
+    // Two Loyal Servants and no Percival is legal: three good, two evil.
+    await tester.tap(find.byKey(const Key('composition_inc_loyalServant')));
+    await tester.pumpAndSettle();
+    expect(find.text('4 / 3'), findsOneWidget);
+    expect(startButton().onPressed, isNull, reason: 'four good is too many');
+
+    await tester.tap(find.byKey(const Key('composition_dec_percival')));
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+    expect(startButton().onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const Key('composition_start')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Deal the cards'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Percival was taken out, so no phone may hold him.
+    for (final phone in phones) {
+      final hands = [
+        for (final raw in phone.phone.received)
+          if ((decodeTableFrame(raw) as TableDecoded).message
+              case final HandMessage message)
+            message.hand,
+      ];
+      final character = hands.last.character;
+      expect(character, isNotNull);
+      expect(
+        character,
+        isNot('Percival'),
+        reason: 'the deal uses the set the picker returned',
+      );
+    }
 
     await unmount(tester);
   });

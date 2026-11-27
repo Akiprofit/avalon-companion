@@ -122,6 +122,11 @@ The host dashboard keeps every solo screen it has and adds a table strip:
   end the night, draw the first King, choose the team. A phase the phones own
   shows their count instead ("3 of 5 votes are in"), so the MC never presses
   through a turn the table is playing.
+- **The roster** — starting a match opens the composition editor, prefilled with
+  the official set for the table size. Good and evil totals are checked against
+  the rulebook, the start button waits for a legal set, and the set the picker
+  returns is the set the deal shuffles. The editor lives in the setup feature,
+  so the board still never names a character.
 
 The tablet is also the narrator: narration controls stay exactly where they are.
 
@@ -138,9 +143,10 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 8. Privacy test rewritten around the wire models. **Done.**
 9. Hardware run on the A36 + A32. **Next.**
 
-`flutter analyze` is clean and the full suite (577 tests) passes. The tablet's
+`flutter analyze` is clean and the full suite (596 tests) passes. The tablet's
 own tests prove the board gates the start on five seats, deals once, and prints
-no character name from the deal.
+no character name from the deal. The roster picker is tested for the official
+set, an illegal edit, and a custom set reaching the deal.
 
 ## 8. Deliberately not in this pass
 

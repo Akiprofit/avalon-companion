@@ -53,17 +53,22 @@ development phase, in the order the plan defines them.
   scripts, voices, language switch, auto-play and replay — with two small seams: finishing returns to
   the board instead of the wheel, and leaving early returns there too, with the board still holding
   "End the night". The phones see Night and wait; nothing about the deal reaches the script.
+- **The MC picks the roster.** Starting a match opens the same composition editor the solo game uses:
+  the official set for the table size, editable with steppers, with good and evil totals checked
+  against the rulebook. The start button stays disabled until the set is legal, and the set the
+  picker returns is exactly the set the deal shuffles. The editor lives in the setup feature, so the
+  board still never touches a character type.
 
 ### Verified
 
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 585 tests pass (57 new) |
+| `flutter test` | 596 tests pass (68 new) |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |
-| The start | Gated at five seated players, and a match starts only once |
+| The start | Gated at five seated players; the MC's edited roster is the one dealt; a match starts only once |
 | The next step | The night waits for every card; the King is drawn from the seated seats; the board cannot skip into a phone's turn |
 | Card art | Every dealable character has its own file; 736 KB of WebP, not 16 MB of PNG |
 | Board address | Follows a changed Wi-Fi address; keeps the last one when the network drops |

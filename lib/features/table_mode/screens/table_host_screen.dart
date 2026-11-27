@@ -18,6 +18,7 @@ import '../../../core/widgets/medieval_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../narration/narration_screen.dart';
+import '../../setup/composition_picker.dart';
 import '../host/table_host_controller.dart';
 import '../host/table_host_server.dart';
 import '../model/game_snapshot.dart';
@@ -134,25 +135,26 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
 
   /// Starts a match for the phones at the table.
   ///
-  /// The board uses the official default composition for the table size; the
-  /// seats become the players in seating order.
+  /// The picker shows the official roster for the table size, editable before
+  /// the deal. Its primary action is the confirmation, so what the MC starts is
+  /// exactly the set the deal will shuffle. The start button already gates on a
+  /// legal table size, so the picker never opens for a table that cannot play.
   Future<void> _startMatch() async {
-    final confirmed = await showConfirmation(
-      context,
-      title: 'Start the match?',
-      message:
-          'The phones at the table become the players, in seat order. '
-          'You deal the cards next.',
-      confirmLabel: 'Start the match',
-    );
-    if (!confirmed || !mounted) return;
+    final state = ref.read(tableHostControllerProvider);
+    if (state is! TableHostRunning) return;
 
-    final started = ref.read(tableHostControllerProvider.notifier).startMatch();
+    final composition = await showCompositionPicker(
+      context,
+      playerCount: state.room.seats.length,
+    );
+    if (composition == null || !mounted) return;
+
+    final started = ref
+        .read(tableHostControllerProvider.notifier)
+        .startMatch(composition: composition);
     if (!started && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('A table needs 5 to 10 seated players to start.'),
-        ),
+        const SnackBar(content: Text('The match could not start. Try again.')),
       );
     }
   }

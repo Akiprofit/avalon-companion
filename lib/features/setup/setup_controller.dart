@@ -59,15 +59,8 @@ class SetupController extends Notifier<SetupDraft> {
     );
   }
 
-  static Composition _defaultComposition(int playerCount) {
-    final defaults = AvalonTables.defaultComposition(playerCount);
-    final counts = <Character, int>{};
-    for (final character in Character.values) {
-      final value = defaults[character.label];
-      if (value != null && value > 0) counts[character] = value;
-    }
-    return Composition(playerCount: playerCount, counts: counts);
-  }
+  static Composition _defaultComposition(int playerCount) =>
+      Composition.official(playerCount);
 
   /// Changing the player count keeps names the MC already typed and rebuilds the
   /// default composition for the new count.

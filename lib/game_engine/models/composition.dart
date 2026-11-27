@@ -21,6 +21,23 @@ class Composition {
           if (entry.value > 0) entry.key: entry.value,
       });
 
+  /// The rulebook's suggested roster for a table size.
+  ///
+  /// A suggestion, not a rule: the MC may edit it before the deal. The mapping
+  /// from the label-keyed table to characters lives here so the setup screen,
+  /// the board and the picker all read the same set.
+  factory Composition.official(int playerCount) {
+    final defaults = AvalonTables.defaultComposition(playerCount);
+    return Composition(
+      playerCount: playerCount,
+      counts: {
+        for (final character in Character.values)
+          if ((defaults[character.label] ?? 0) > 0)
+            character: defaults[character.label]!,
+      },
+    );
+  }
+
   final int playerCount;
 
   /// Characters in play and how many of each. Never attached to a player.
@@ -57,10 +74,8 @@ class Composition {
     return Composition(playerCount: playerCount, counts: next);
   }
 
-  Composition withPlayerCount(int count) => Composition(
-    playerCount: count,
-    counts: counts,
-  );
+  Composition withPlayerCount(int count) =>
+      Composition(playerCount: count, counts: counts);
 
   /// All issues, errors first.
   List<CompositionIssue> validate() {

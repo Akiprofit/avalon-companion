@@ -1,0 +1,312 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_metrics.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/dialog_actions.dart';
+import '../../core/widgets/primary_button.dart';
+import '../../core/widgets/secondary_button.dart';
+import '../../game_engine/models/character.dart';
+import '../../game_engine/models/composition.dart';
+import '../../game_engine/rules/avalon_tables.dart';
+
+/// Lets the MC review and adjust the roster before a match.
+///
+/// Returns the composition to start with, or null when the MC backs out. It is
+/// a composition editor, not a table-mode screen: naming characters is the
+/// setup feature's job, so the privacy rule that keeps the board blind to roles
+/// stays intact.
+Future<Composition?> showCompositionPicker(
+  BuildContext context, {
+  required int playerCount,
+  Composition? initial,
+}) {
+  return showDialog<Composition>(
+    context: context,
+    builder: (_) => _CompositionPicker(
+      playerCount: playerCount,
+      initial: initial ?? Composition.official(playerCount),
+    ),
+  );
+}
+
+class _CompositionPicker extends StatefulWidget {
+  const _CompositionPicker({required this.playerCount, required this.initial});
+
+  final int playerCount;
+  final Composition initial;
+
+  @override
+  State<_CompositionPicker> createState() => _CompositionPickerState();
+}
+
+class _CompositionPickerState extends State<_CompositionPicker> {
+  late Composition _composition = Composition(
+    playerCount: widget.playerCount,
+    counts: widget.initial.counts,
+  );
+
+  bool get _valid => _composition.isValid;
+
+  void _setCount(Character character, int value) {
+    if (value < 0) return;
+    if (character.isUnique && value > 1) return;
+    setState(() {
+      _composition = _composition.withCount(character, value);
+    });
+  }
+
+  void _useOfficialSet() {
+    setState(() {
+      _composition = Composition.official(widget.playerCount);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final issues = _composition.validate();
+    final good = _composition.goodTotal;
+    final evil = _composition.evilTotal;
+    final requiredGood = AvalonTables.goodCount(widget.playerCount);
+    final requiredEvil = AvalonTables.evilCount(widget.playerCount);
+
+    return AlertDialog(
+      key: const Key('composition_picker'),
+      title: const Text('Characters at the table'),
+      contentPadding: const EdgeInsets.fromLTRB(
+        Space.md,
+        Space.xs,
+        Space.md,
+        0,
+      ),
+      content: SizedBox(
+        width: 460,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 460),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Text(
+                '${widget.playerCount} players. These characters are in play; '
+                'the deal shuffles one to each seat.',
+                style: AppText.caption,
+              ),
+              const SizedBox(height: Space.sm),
+              _SectionHeader(
+                title: 'Good',
+                count: '$good / $requiredGood',
+                isGood: true,
+              ),
+              for (final character in Character.of(Allegiance.good))
+                _CharacterStepper(
+                  character: character,
+                  count: _composition.countOf(character),
+                  onChanged: (value) => _setCount(character, value),
+                ),
+              const SizedBox(height: Space.sm),
+              _SectionHeader(
+                title: 'Evil',
+                count: '$evil / $requiredEvil',
+                isGood: false,
+              ),
+              for (final character in Character.of(Allegiance.evil))
+                _CharacterStepper(
+                  character: character,
+                  count: _composition.countOf(character),
+                  onChanged: (value) => _setCount(character, value),
+                ),
+              if (issues.isNotEmpty) ...[
+                const SizedBox(height: Space.sm),
+                for (final issue in issues)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Space.xs),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          issue.isError
+                              ? Icons.error_outline
+                              : Icons.info_outline,
+                          size: 15,
+                          color: issue.isError
+                              ? AppColors.danger
+                              : AppColors.mutedGold,
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Expanded(
+                          child: Text(
+                            issue.message,
+                            style: AppText.caption.copyWith(
+                              color: issue.isError
+                                  ? AppColors.danger
+                                  : AppColors.mutedText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+              const SizedBox(height: Space.xs),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const Key('composition_official'),
+                  onPressed: _useOfficialSet,
+                  child: const Text('Use the official set'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actionsPadding: dialogActionsPadding,
+      actions: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PrimaryButton(
+              key: const Key('composition_start'),
+              label: 'Start the match',
+              icon: Icons.play_arrow_rounded,
+              onPressed: _valid
+                  ? () => Navigator.of(context).pop(_composition)
+                  : null,
+            ),
+            const SizedBox(height: Space.xs),
+            SecondaryButton(
+              key: const Key('composition_cancel'),
+              label: 'Back',
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    required this.count,
+    required this.isGood,
+  });
+
+  final String title;
+  final String count;
+  final bool isGood;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.xxs),
+      child: Row(
+        children: [
+          Icon(
+            isGood ? Icons.shield_outlined : Icons.dark_mode_outlined,
+            size: 16,
+            color: isGood ? AppColors.success : AppColors.danger,
+          ),
+          const SizedBox(width: Space.xs),
+          Expanded(child: Text(title, style: AppText.bodyStrong)),
+          Text(
+            count,
+            style: AppText.caption.copyWith(color: AppColors.mutedGold),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CharacterStepper extends StatelessWidget {
+  const _CharacterStepper({
+    required this.character,
+    required this.count,
+    required this.onChanged,
+  });
+
+  final Character character;
+  final int count;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final canDecrease = count > 0;
+    final canIncrease = character.isUnique ? count == 0 : true;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.xxs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              character.label,
+              style: AppText.body,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          _StepButton(
+            key: Key('composition_dec_${character.name}'),
+            icon: Icons.remove,
+            onPressed: canDecrease ? () => onChanged(count - 1) : null,
+          ),
+          SizedBox(
+            width: 34,
+            child: Center(
+              child: Text(
+                '$count',
+                style: AppText.numeral.copyWith(fontSize: 15),
+              ),
+            ),
+          ),
+          _StepButton(
+            key: Key('composition_inc_${character.name}'),
+            icon: Icons.add,
+            onPressed: canIncrease ? () => onChanged(count + 1) : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepButton extends StatelessWidget {
+  const _StepButton({super.key, required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: icon == Icons.add ? 'Add one' : 'Remove one',
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: Material(
+          color: AppColors.backgroundSecondary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.chip),
+            side: const BorderSide(color: AppColors.divider),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.chip),
+            onTap: onPressed,
+            child: Icon(
+              icon,
+              size: 17,
+              color: enabled
+                  ? AppColors.gold
+                  : AppColors.mutedText.withValues(alpha: 0.4),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

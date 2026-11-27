@@ -85,28 +85,24 @@ class TableGameBridge {
 
   /// Starts a match for the phones currently at the table.
   ///
-  /// The official default composition for the table size is used; a custom
-  /// composition picker is a later screen. Returns false when the room is not
-  /// seated by a legal number of players, or a match is already running.
-  bool startMatch() {
+  /// The MC may pass the composition the picker built; without one the official
+  /// default for the table size is used. Returns false when the room is not
+  /// seated by a legal number of players, the composition does not fit the
+  /// table, or a match is already running.
+  bool startMatch({Composition? composition}) {
     if (_ref.read(gameSessionProvider) != null) return false;
     final seats = _room.state.seats;
     final count = seats.length;
     if (!AvalonTables.isValidPlayerCount(count)) return false;
 
-    final defaults = AvalonTables.defaultComposition(count);
+    final chosen = composition ?? Composition.official(count);
+    if (chosen.playerCount != count || !chosen.isValid) return false;
+
     _ref
         .read(gameSessionProvider.notifier)
         .start(
           names: [for (final seat in seats) seat.name],
-          composition: Composition(
-            playerCount: count,
-            counts: {
-              for (final character in Character.values)
-                if ((defaults[character.label] ?? 0) > 0)
-                  character: defaults[character.label]!,
-            },
-          ),
+          composition: chosen,
         );
     return true;
   }

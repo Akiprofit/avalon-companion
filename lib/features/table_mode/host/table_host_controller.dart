@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/host_services.dart';
 import '../../../game_engine/controllers/game_session_controller.dart';
+import '../../../game_engine/models/composition.dart';
 import '../../../game_engine/models/game_state.dart';
 import '../model/room_code.dart';
 import '../model/room_state.dart';
@@ -191,9 +192,10 @@ class TableHostController extends Notifier<TableHostState> {
   /// False when there is no room, no match, or the deal is already out.
   bool distributeCharacters() => _bridge?.distribute() ?? false;
 
-  /// Starts a match for the phones at the table, with the official default
-  /// composition for its size.
-  bool startMatch() => _bridge?.startMatch() ?? false;
+  /// Starts a match for the phones at the table, with the chosen composition or
+  /// the official default for its size.
+  bool startMatch({Composition? composition}) =>
+      _bridge?.startMatch(composition: composition) ?? false;
 
   /// Advances the table through a step only the board can take.
   bool advance() => _bridge?.advance() ?? false;

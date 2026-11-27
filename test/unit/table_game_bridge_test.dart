@@ -137,6 +137,39 @@ void main() {
     expect(room.game.phase, TablePhase.lobby);
   });
 
+  test('the board starts with the composition the MC picked', () async {
+    await seatPhones(5);
+
+    final picked = Composition(
+      playerCount: 5,
+      counts: const {
+        Character.merlin: 1,
+        Character.percival: 1,
+        Character.loyalServant: 1,
+        Character.assassin: 1,
+        Character.oberon: 1,
+      },
+    );
+
+    expect(bridge.startMatch(composition: picked), isTrue);
+    await settle();
+
+    expect(game().composition.counts, picked.counts);
+    expect(game().composition.countOf(Character.morgana), 0);
+  });
+
+  test('the board refuses a composition that does not fit the table', () async {
+    await seatPhones(5);
+
+    final wrongSize = Composition.official(6);
+
+    expect(bridge.startMatch(composition: wrongSize), isFalse);
+    await settle();
+
+    expect(container.read(gameSessionProvider), isNull);
+    expect(room.game.phase, TablePhase.lobby);
+  });
+
   test('distributing marks the deal as out, without naming a card', () async {
     startMatch();
     await seatPhones(5);
