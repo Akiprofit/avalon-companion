@@ -49,13 +49,17 @@ development phase, in the order the plan defines them.
   be seen, and a phase the phones own shows their count instead of a button, so the MC cannot press
   through a turn the table is playing. The first King's draw spins the seated names on the board
   before the engine picks, so the animation can never disagree with the match.
+- **The night is the same night.** "Begin the night" opens the solo narration screen — the same
+  scripts, voices, language switch, auto-play and replay — with two small seams: finishing returns to
+  the board instead of the wheel, and leaving early returns there too, with the board still holding
+  "End the night". The phones see Night and wait; nothing about the deal reaches the script.
 
 ### Verified
 
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 584 tests pass (56 new) |
+| `flutter test` | 585 tests pass (57 new) |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |

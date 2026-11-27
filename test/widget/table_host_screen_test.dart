@@ -10,6 +10,7 @@ import 'package:avalon_companion/features/table_mode/protocol/table_message.dart
 import 'package:avalon_companion/features/table_mode/table_mode_providers.dart';
 import 'package:avalon_companion/features/table_mode/widgets/join_qr.dart';
 import 'package:avalon_companion/features/table_mode/widgets/room_code_card.dart';
+import 'package:avalon_companion/features/narration/narration_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -451,6 +452,14 @@ void main() {
 
     expect(find.text('Begin the night'), findsOneWidget);
     await tapAdvance();
+    expect(
+      find.byType(NarrationScreen),
+      findsOneWidget,
+      reason: 'the board narrates the night',
+    );
+    // Leave the narration early: the board takes the night back.
+    Navigator.of(tester.element(find.byType(NarrationScreen))).pop();
+    await tester.pumpAndSettle();
     expect(find.text('End the night'), findsOneWidget);
 
     await tapAdvance();
@@ -463,6 +472,73 @@ void main() {
     await tapAdvance();
     expect(find.text('The King is choosing the team.'), findsOneWidget);
     expect(find.byKey(const Key('table_advance')), findsNothing);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the board hands the night to the narrator and takes it back', (
+    tester,
+  ) async {
+    await pumpBoard(tester);
+    final code = codeOnBoard(tester);
+
+    for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
+      transport.accept().phone.send(
+        HelloMessage(code: code, name: name).encode(),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.ensureVisible(
+      find.byKey(const Key('table_host_start_button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_start_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Start the match'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Deal the cards'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Confirming on every phone is what unlocks the night.
+    for (final phone in transport.pairs) {
+      phone.phone.send(const ActionMessage.confirm().encode());
+      await tester.pumpAndSettle();
+    }
+
+    final button = find.byKey(const Key('table_advance'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Begin the night'), findsOneWidget);
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(
+      find.byType(NarrationScreen),
+      findsOneWidget,
+      reason: 'the night is narrated by the board, not by a bare button',
+    );
+
+    // Leaving the narration early returns to the board, still at night.
+    Navigator.of(tester.element(find.byType(NarrationScreen))).pop();
+    await tester.pumpAndSettle();
+
+    expect(find.text('End the night'), findsOneWidget);
 
     await unmount(tester);
   });

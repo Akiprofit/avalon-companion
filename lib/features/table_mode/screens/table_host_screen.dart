@@ -17,8 +17,10 @@ import '../../../core/widgets/loading_state.dart';
 import '../../../core/widgets/medieval_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/section_header.dart';
+import '../../narration/narration_screen.dart';
 import '../host/table_host_controller.dart';
 import '../host/table_host_server.dart';
+import '../model/game_snapshot.dart';
 import '../model/room_state.dart';
 import '../model/seat.dart';
 import '../protocol/table_invite.dart';
@@ -88,8 +90,31 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
   /// Moves the table through the step only the board can take.
   ///
   /// The button is shown by the phase; this stays a thin call so the board has
-  /// one entry point and cannot skip a step.
-  void _advance() => ref.read(tableHostControllerProvider.notifier).advance();
+  /// one entry point and cannot skip a step. Opening the night hands the board
+  /// over to the narration screen, which closes the night itself when the
+  /// script ends; if the MC leaves early, the board is still there with
+  /// "End the night".
+  void _advance() {
+    final state = ref.read(tableHostControllerProvider);
+    final before = state is TableHostRunning ? state.room.game.phase : null;
+
+    if (!ref.read(tableHostControllerProvider.notifier).advance()) return;
+    // Only "Begin the night" opens the narrator; the other steps stay on the
+    // board. The phase is read before the press because the room's state
+    // arrives a microtask later.
+    if (before != TablePhase.setup || !mounted) return;
+
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => NarrationScreen(
+            onFinished: () => Navigator.of(context).pop(),
+            onExit: () => Navigator.of(context).pop(),
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _closeRoom() async {
     final confirmed = await showConfirmation(

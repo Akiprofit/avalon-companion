@@ -77,7 +77,7 @@ The engine's phases are reused. The bridge maps them to the wire:
 | --- | --- | --- | --- |
 | `preparation` | `setup` | setup, distribute | "Waiting for the host" |
 | — | `dealing` | — | character card art, reveal, confirm |
-| `night` | `narration` | narration player | narration line, then wait |
+| `night` | `narration` | the narration screen, exactly as in the solo game | narration line, then wait |
 | `lordSelection` | `kingSelection` | wheel | "The wheel is turning" |
 | `dayDiscussion` | `day` | discussion timer | who is King, quest number |
 | `teamSelection` | `teamSelection` | proposal monitor | King picks the team |
@@ -144,9 +144,6 @@ no character name from the deal.
 
 ## 8. Deliberately not in this pass
 
-- **Narration playback on the board.** The night is a phase the MC closes with
-  one button, so the table can play a full match today; wiring the existing
-  narration player into the board is the next step.
 - **Lady of the Lake.** Optional in the rulebook and not in the engine yet. The
   wire has a `lady` action reserved; the control is not shown until the rule is
   implemented and tested.

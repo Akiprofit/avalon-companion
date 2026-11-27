@@ -24,7 +24,16 @@ import '../settings/settings_controller.dart';
 /// a line no recording covers. Nothing about the match is confidential here:
 /// the sequence depends on the composition, never on who holds which card.
 class NarrationScreen extends ConsumerStatefulWidget {
-  const NarrationScreen({super.key});
+  const NarrationScreen({super.key, this.onFinished, this.onExit});
+
+  /// Where the night goes when the script ends.
+  ///
+  /// Null in the solo game, which walks on to the wheel. The table passes a
+  /// callback that returns to the board, so the match stays on one screen.
+  final VoidCallback? onFinished;
+
+  /// Where leaving the narration goes. Null in the solo game (the dashboard).
+  final VoidCallback? onExit;
 
   @override
   ConsumerState<NarrationScreen> createState() => _NarrationScreenState();
@@ -93,7 +102,13 @@ class _NarrationScreenState extends ConsumerState<NarrationScreen>
   Future<void> _finishNight() async {
     await ref.read(narrationControllerProvider.notifier).pause();
     ref.read(gameSessionProvider.notifier).endNight();
-    if (mounted) context.goNamed(RouteNames.lordSelection);
+    if (!mounted) return;
+    final finished = widget.onFinished;
+    if (finished != null) {
+      finished();
+    } else {
+      context.goNamed(RouteNames.lordSelection);
+    }
   }
 
   /// The one control that ends the night early. It is deliberately away from
@@ -127,7 +142,13 @@ class _NarrationScreenState extends ConsumerState<NarrationScreen>
     );
     if (!leave || !mounted) return;
     await ref.read(narrationControllerProvider.notifier).pause();
-    if (mounted) context.goNamed(RouteNames.dashboard);
+    if (!mounted) return;
+    final exit = widget.onExit;
+    if (exit != null) {
+      exit();
+    } else {
+      context.goNamed(RouteNames.dashboard);
+    }
   }
 
   @override
