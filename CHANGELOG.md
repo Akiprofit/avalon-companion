@@ -3,7 +3,7 @@
 All notable changes to Avalon Companion are recorded here. One entry per completed
 development phase, in the order the plan defines them.
 
-## [Unreleased] — One app, and a quest board
+## [Unreleased] — One app, a quest board, and the full table
 
 ### Changed
 
@@ -25,15 +25,31 @@ development phase, in the order the plan defines them.
 - **A result line.** Three quests one way end the board with GOOD WINS or EVIL WINS, the score, and
   a single burst of sparks. The burst runs once, for under a second, and is skipped under reduced
   motion.
+- **The full table.** The tablet starts the match, deals one character to each phone privately, and
+  the phones play the whole loop: reveal and confirm a card, take a turn as King, propose a team,
+  vote in secret, play a mission card, and make the Assassin's pick. Every transition is validated
+  on the board, and each phone follows it without a refresh.
+- **A deal that leaves no trace.** The seat→character map lives in the bridge's memory for one
+  match. It is never written to disk, a log, a history row or a public frame; the board shows only
+  "Cards out" and how many players have seen their card. The privacy test now proves that
+  `role_deal.dart` is the only file in `lib/` that can hold that map.
+- **Votes and cards stay secret.** Votes are revealed together once the last one is in, and a
+  mission card is seen only by the seat that played it. A Good player's tampered fail is recorded as
+  a success rather than dropped, so a quest cannot stall on a card the rules forbid.
+- **Five rejections end the match.** The rejection count rides on the public snapshot, resets on an
+  approval, and hands Evil the win at five. Team sizes and Quest IV's two fails come from the
+  rulebook table for 5–10 players.
 
 ### Verified
 
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 528 tests pass (17 new) |
+| `flutter test` | 577 tests pass (49 new) |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
+| The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |
+| The start | Gated at five seated players, and a match starts only once |
 | Board address | Follows a changed Wi-Fi address; keeps the last one when the network drops |
 | Cellular links | Never advertised as the board's address |
 

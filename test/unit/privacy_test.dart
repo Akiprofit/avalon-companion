@@ -35,32 +35,52 @@ void main() {
   }
 
   group('no player-to-character link exists', () {
+    /// The one object allowed to hold a seat-to-role map.
+    ///
+    /// `RoleDeal` is the host's secret deal: it lives in memory for one match,
+    /// is never written to disk or to a public message, and is owned by the
+    /// multiplayer bridge alone. Everything else in `lib/` must stay blind, so
+    /// this list stays at exactly one file and the test below proves it.
+    const dealOwner = 'lib/game_engine/models/role_deal.dart';
+
     test('the player model carries a seat and a name only', () {
       final source = codeOf(File('lib/game_engine/models/player.dart'));
 
-      expect(source.contains('Character'), isFalse,
-          reason: 'Player must not reference a character.');
-      expect(RegExp(r'\bcharacter\b', caseSensitive: false).hasMatch(source),
-          isFalse,
-          reason: 'Player must not have a character field.');
-      expect(source.contains('Map<int, '), isFalse,
-          reason: 'Player must not be the value of a seat-keyed map.');
+      expect(
+        source.contains('Character'),
+        isFalse,
+        reason: 'Player must not reference a character.',
+      );
+      expect(
+        RegExp(r'\bcharacter\b', caseSensitive: false).hasMatch(source),
+        isFalse,
+        reason: 'Player must not have a character field.',
+      );
+      expect(
+        source.contains('Map<int, '),
+        isFalse,
+        reason: 'Player must not be the value of a seat-keyed map.',
+      );
     });
 
-    test('no source file maps a player or seat to a character', () {
+    test('only the secret deal maps a player or seat to a character', () {
       final mapPatterns = <RegExp>[
         RegExp(r'Map<\s*(Player|int)\s*,\s*Character'),
         RegExp(r'Map<\s*(Player|int)\s*,\s*(Set<\s*)?Character'),
         RegExp(r'<(Player|int)\s*,\s*Character>'),
       ];
 
+      final owners = <String>[];
       for (final file in dartFiles()) {
         final source = codeOf(file);
-        for (final pattern in mapPatterns) {
-          expect(pattern.hasMatch(source), isFalse,
-              reason: '${file.path} maps a player or seat to a character.');
+        if (mapPatterns.any((pattern) => pattern.hasMatch(source))) {
+          owners.add(file.path.replaceAll(r'\', '/'));
         }
       }
+
+      expect(owners, [
+        dealOwner,
+      ], reason: 'the seat-to-role map belongs to $dealOwner alone');
     });
 
     test('the game state has no assignment API', () {
@@ -71,18 +91,21 @@ void main() {
 
       for (final file in dartFiles()) {
         final source = codeOf(file);
-        expect(forbidden.hasMatch(source), isFalse,
-            reason: '${file.path} assigns a character to a player.');
+        expect(
+          forbidden.hasMatch(source),
+          isFalse,
+          reason: '${file.path} assigns a character to a player.',
+        );
       }
     });
   });
 
   group('assassination records an outcome, not a person', () {
     test('the engine takes a flag and stores a flag', () {
-      final source =
-          File('lib/game_engine/engine/game_engine.dart').readAsStringSync();
-      final state =
-          File('lib/game_engine/models/game_state.dart').readAsStringSync();
+      final source = File('lib/game_engine/engine/game_engine.dart')
+          .readAsStringSync();
+      final state = File('lib/game_engine/models/game_state.dart')
+          .readAsStringSync();
 
       expect(source.contains('bool merlinIdentified'), isTrue);
       expect(state.contains('final bool? merlinIdentified'), isTrue);
@@ -94,10 +117,16 @@ void main() {
         'targetSeat',
         'targetPlayer',
       ]) {
-        expect(state.contains(forbidden), isFalse,
-            reason: 'GameState must not record "$forbidden".');
-        expect(source.contains(forbidden), isFalse,
-            reason: 'GameEngine must not record "$forbidden".');
+        expect(
+          state.contains(forbidden),
+          isFalse,
+          reason: 'GameState must not record "$forbidden".',
+        );
+        expect(
+          source.contains(forbidden),
+          isFalse,
+          reason: 'GameEngine must not record "$forbidden".',
+        );
       }
     });
 

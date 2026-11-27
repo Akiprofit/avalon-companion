@@ -67,6 +67,7 @@ enum TableErrorCode {
   nameTaken('name_taken', 'Someone at the table already used that name.'),
   nameInvalid('name_invalid', 'Use 1 to 20 characters.'),
   alreadySeated('already_seated', 'You already hold a seat on this connection.'),
+  notSeated('not_seated', 'Take a seat before acting.'),
   seatReleased('seat_released', 'That seat was released. Join again.');
 
   const TableErrorCode(this.wire, this.message);

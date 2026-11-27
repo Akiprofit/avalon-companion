@@ -4,12 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:avalon_companion/core/constants/app_info.dart';
 
-/// Phase 1 rehearsal of the rule the deal will have to follow: a seat is a
-/// number, a name and a presence flag, and nothing on the board can render a
-/// character because nothing on the board ever learns one.
+/// The privacy rule, as it stands now that a match is played over the wire.
+///
+/// The deal is real: one seat holds one character. The boundary is no longer
+/// "Table Mode never sees a character" — it is narrower and testable:
+///
+/// - only the bridge may name a character, a role or an allegiance;
+/// - only the bridge, the controller (which wires the engine in) and the quest
+///   strip (which reads one display enum) may import the engine at all;
+/// - the public snapshot has no field for a role, and the board screen cannot
+///   read a hand;
+/// - a hand is sent to one seat, never broadcast.
 ///
 /// These checks read the source, so a later commit that quietly adds a role to
-/// a seat fails here instead of shipping (docs/table-mode.md §6).
+/// a broadcast frame fails here instead of shipping.
 void main() {
   final tableMode = Directory('lib/features/table_mode');
 
@@ -30,32 +38,128 @@ void main() {
         .join('\n');
   }
 
-  test('no Table Mode source names a character, a role or an allegiance', () {
+  /// Normalises Windows separators so the rules read the same everywhere.
+  String pathOf(File file) => file.path.replaceAll(r'\', '/');
+
+  test('only the bridge names a character type or a role map', () {
+    // Copy may say "Merlin" (the Assassin's screen has to); what no other file
+    // may do is touch the engine's character type or the deal itself.
     final forbidden = RegExp(
-      r'\b(Character|Merlin|Percival|Morgana|Assassin|Oberon|Mordred|'
-      r'evil|role|roles|allegiance)\b',
-      caseSensitive: true,
+      r'\b(Character\.|RoleDeal|Allegiance|loyalServant|minionOfMordred|'
+      r'roleFor|allegianceFor|seatOf|merlinSeat|assassinSeat)\b',
     );
+    const allowed = 'lib/features/table_mode/host/table_game_bridge.dart';
 
-    final files = dartFilesIn(tableMode);
-    expect(files, isNotEmpty, reason: 'the feature folder must exist');
-
-    for (final file in files) {
+    for (final file in dartFilesIn(tableMode)) {
+      if (pathOf(file).endsWith(allowed)) continue;
       expect(
         forbidden.hasMatch(codeOf(file)),
         isFalse,
-        reason: '${file.path} names a character or a role.',
+        reason: '${file.path} names a character, a role or an allegiance.',
       );
     }
   });
 
-  test('no Table Mode source imports the game engine', () {
+  test('the engine is imported only where the match is wired in', () {
+    const allowed = {
+      'lib/features/table_mode/host/table_game_bridge.dart',
+      'lib/features/table_mode/host/table_host_controller.dart',
+      'lib/features/table_mode/widgets/table_quest_strip.dart',
+    };
+
     for (final file in dartFilesIn(tableMode)) {
       final source = codeOf(file);
+      if (!source.contains('game_engine')) continue;
       expect(
-        source.contains('game_engine'),
-        isFalse,
+        allowed.any(pathOf(file).endsWith),
+        isTrue,
         reason: '${file.path} reaches into the match engine.',
+      );
+    }
+
+    // The strip may read the quest display enum and nothing else.
+    final strip = codeOf(
+      File('lib/features/table_mode/widgets/table_quest_strip.dart'),
+    );
+    final engineImports = RegExp(r"import '[^']*game_engine[^']*';")
+        .allMatches(strip)
+        .map((match) => match[0]!)
+        .toList();
+    expect(engineImports, hasLength(1));
+    expect(engineImports.single, contains('quest_slot.dart'));
+  });
+
+  test('the public snapshot has no field for a role', () {
+    final source = codeOf(
+      File('lib/features/table_mode/model/game_snapshot.dart'),
+    );
+
+    for (final forbidden in [
+      'character',
+      'allegiance',
+      'roleFor',
+      'seatRole',
+      'RoleDeal',
+      'SeatHand',
+    ]) {
+      expect(
+        source.contains(forbidden),
+        isFalse,
+        reason: 'GameSnapshot must not carry "$forbidden".',
+      );
+    }
+  });
+
+  test('only a seat hand carries a character', () {
+    final hand = codeOf(File('lib/features/table_mode/model/seat_hand.dart'));
+    expect(hand.contains("'character'"), isTrue);
+
+    final wireModels = dartFilesIn(
+      Directory('lib/features/table_mode/model'),
+    ).where((file) => !pathOf(file).endsWith('seat_hand.dart'));
+
+    for (final file in wireModels) {
+      expect(
+        codeOf(file).contains("'character'"),
+        isFalse,
+        reason: '${file.path} puts a character on a shared frame.',
+      );
+    }
+  });
+
+  test('the board cannot read a hand or a deal', () {
+    for (final path in [
+      'lib/features/table_mode/screens/table_host_screen.dart',
+      'lib/features/table_mode/host/table_host_controller.dart',
+    ]) {
+      final source = codeOf(File(path));
+      for (final forbidden in [
+        'SeatHand',
+        'RoleDeal',
+        'roleFor',
+        'allegianceFor',
+        'hand.character',
+      ]) {
+        expect(
+          source.contains(forbidden),
+          isFalse,
+          reason: '$path must not see "$forbidden".',
+        );
+      }
+    }
+  });
+
+  test('the board screen renders the public projection, never a token', () {
+    final source = codeOf(
+      File('lib/features/table_mode/screens/table_host_screen.dart'),
+    );
+
+    expect(source.contains('RoomState'), isTrue);
+    for (final forbidden in ['TableSession', 'token', 'connectionId']) {
+      expect(
+        source.contains(forbidden),
+        isFalse,
+        reason: 'the board screen must not see "$forbidden".',
       );
     }
   });
@@ -93,21 +197,6 @@ void main() {
         source.contains(forbidden),
         isFalse,
         reason: 'GameState must not learn "$forbidden".',
-      );
-    }
-  });
-
-  test('the board screen renders the public projection, never a token', () {
-    final source = codeOf(
-      File('lib/features/table_mode/screens/table_host_screen.dart'),
-    );
-
-    expect(source.contains('RoomState'), isTrue);
-    for (final forbidden in ['TableSession', 'token', 'connectionId']) {
-      expect(
-        source.contains(forbidden),
-        isFalse,
-        reason: 'the board screen must not see "$forbidden".',
       );
     }
   });

@@ -2,6 +2,7 @@ import 'package:avalon_companion/app/app.dart';
 import 'package:avalon_companion/core/constants/routes.dart';
 import 'package:avalon_companion/core/theme/app_metrics.dart';
 import 'package:avalon_companion/core/widgets/confirmation_dialog.dart';
+import 'package:avalon_companion/core/widgets/primary_button.dart';
 import 'package:avalon_companion/features/table_mode/host/table_host_controller.dart';
 import 'package:avalon_companion/features/table_mode/model/room_code.dart';
 import 'package:avalon_companion/features/table_mode/protocol/table_invite.dart';
@@ -73,8 +74,9 @@ void main() {
   }
 
   /// The six characters the board is printing.
-  String codeOnBoard(WidgetTester tester) =>
-      tester.widget<RoomCodeCard>(find.byKey(const Key('table_host_code'))).code;
+  String codeOnBoard(WidgetTester tester) => tester
+      .widget<RoomCodeCard>(find.byKey(const Key('table_host_code')))
+      .code;
 
   testWidgets('the board shows a code, a QR and an empty table', (
     tester,
@@ -269,6 +271,121 @@ void main() {
       tester.getSize(find.byKey(const Key('table_host_qr'))).width,
       kJoinQrSize,
     );
+
+    await unmount(tester);
+  });
+
+  testWidgets('the start button waits for five seated players', (tester) async {
+    await pumpBoard(tester);
+    final code = codeOnBoard(tester);
+
+    for (final name in ['Ana', 'Bo', 'Cy', 'Di']) {
+      transport.accept().phone.send(
+        HelloMessage(code: code, name: name).encode(),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    PrimaryButton startButton() => tester.widget<PrimaryButton>(
+      find.byKey(const Key('table_host_start_button')),
+    );
+    expect(startButton().onPressed, isNull);
+    expect(find.textContaining('4 of 5 are here'), findsOneWidget);
+
+    transport.accept().phone.send(
+      HelloMessage(code: code, name: 'Ed').encode(),
+    );
+    await tester.pumpAndSettle();
+
+    expect(startButton().onPressed, isNotNull);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the board starts a match, deals privately, and shows no card', (
+    tester,
+  ) async {
+    await pumpBoard(tester);
+    final code = codeOnBoard(tester);
+
+    final phones = <FakeSocketPair>[];
+    for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
+      final pair = transport.accept();
+      pair.phone.send(HelloMessage(code: code, name: name).encode());
+      phones.add(pair);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.ensureVisible(
+      find.byKey(const Key('table_host_start_button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_start_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Start the match'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('table_host_deal')), findsOneWidget);
+    expect(find.text('Not dealt'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Deal the cards'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cards out'), findsOneWidget);
+    expect(
+      find.textContaining('0 of 5 players have seen their card'),
+      findsOneWidget,
+    );
+
+    // Every phone ends up holding one character, and the board prints none of
+    // them. A phone may hear from the room more than once (a fresh hand is sent
+    // after every engine change), so the last word is what counts.
+    final characters = <String>[];
+    for (final phone in phones) {
+      final hands = [
+        for (final raw in phone.phone.received)
+          if ((decodeTableFrame(raw) as TableDecoded).message
+              case final HandMessage message)
+            message.hand,
+      ];
+      expect(hands, isNotEmpty);
+      final character = hands.last.character;
+      expect(character, isNotNull, reason: 'the deal reached every seat');
+      for (final hand in hands) {
+        expect(
+          hand.character == null || hand.character == character,
+          isTrue,
+          reason: 'a resend must not change the card a seat holds',
+        );
+      }
+      characters.add(character!);
+    }
+    expect(
+      characters.toSet(),
+      hasLength(characters.length),
+      reason: 'no two seats hold the same character',
+    );
+    for (final character in characters) {
+      expect(
+        find.text(character),
+        findsNothing,
+        reason: 'the board must not print $character',
+      );
+    }
 
     await unmount(tester);
   });

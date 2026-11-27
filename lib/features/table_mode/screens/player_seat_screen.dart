@@ -5,28 +5,21 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/routes.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_metrics.dart';
-import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/avalon_screen.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
-import '../../../core/widgets/danger_button.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/loading_state.dart';
-import '../../../core/widgets/medieval_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../core/widgets/section_header.dart';
-import '../../../core/widgets/status_indicator.dart';
-import '../model/seat.dart';
+import '../player/phone_match_view.dart';
 import '../player/table_client_controller.dart';
-import '../protocol/table_invite.dart';
 
-/// Screen — the phone's resting place at the table.
+/// Screen — the phone's place in a match.
 ///
-/// It shows the seat, the name and whether the board can still see this phone.
-/// It shows no character, because none has been dealt: that sentence is the
-/// honest Phase 1 state and disappears when the deal exists.
+/// It shows the seat, the room and the phase, and it renders exactly one
+/// private thing: this seat's own hand. Everything else comes from the public
+/// snapshot, which cannot carry a character.
 class PlayerSeatScreen extends ConsumerWidget {
   const PlayerSeatScreen({super.key});
 
@@ -38,10 +31,20 @@ class PlayerSeatScreen extends ConsumerWidget {
       showBackButton: true,
       onBack: () => context.goNamed(RouteNames.home),
       child: switch (state) {
-        JoinSeated(:final invite, :final seat) => _SeatedView(
-          invite: invite,
-          seatNumber: seat.seat,
-          name: _nameAt(seat.seats, seat.seat) ?? 'You',
+        JoinSeated(:final invite, :final seat) => PhoneMatchView(
+          seated: seat,
+          roomCode: invite.code,
+          onConfirm: () =>
+              ref.read(tableClientControllerProvider.notifier).confirmCard(),
+          onPropose: (seats) =>
+              ref.read(tableClientControllerProvider.notifier).proposeTeam(seats),
+          onVote: (approve) =>
+              ref.read(tableClientControllerProvider.notifier).vote(approve),
+          onMission: (fail) => ref
+              .read(tableClientControllerProvider.notifier)
+              .playMission(fail: fail),
+          onAssassinate: (target) =>
+              ref.read(tableClientControllerProvider.notifier).assassinate(target),
           onLeave: () => _leave(context, ref),
         ),
         JoinLost(:final attempt, :final canRetry) => _LostView(
@@ -77,13 +80,6 @@ class PlayerSeatScreen extends ConsumerWidget {
     );
   }
 
-  static String? _nameAt(List<Seat> seats, int number) {
-    for (final seat in seats) {
-      if (seat.number == number) return seat.name;
-    }
-    return null;
-  }
-
   Future<void> _leave(BuildContext context, WidgetRef ref) async {
     final confirmed = await showConfirmation(
       context,
@@ -96,104 +92,6 @@ class PlayerSeatScreen extends ConsumerWidget {
     await ref.read(tableClientControllerProvider.notifier).leave();
     if (!context.mounted) return;
     context.goNamed(RouteNames.home);
-  }
-}
-
-class _SeatedView extends StatelessWidget {
-  const _SeatedView({
-    required this.invite,
-    required this.seatNumber,
-    required this.name,
-    required this.onLeave,
-  });
-
-  final TableInvite invite;
-  final int seatNumber;
-  final String name;
-  final VoidCallback onLeave;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: Space.lg),
-      children: [
-        const SectionHeader(title: 'Your seat'),
-        MedievalCard(
-          showTopRule: true,
-          borderColor: AppColors.gold.withValues(alpha: 0.35),
-          child: Column(
-            children: [
-              Container(
-                width: 84,
-                height: 84,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surfaceRaised,
-                  border: Border.all(
-                    color: AppColors.gold.withValues(alpha: 0.55),
-                  ),
-                ),
-                child: Text(
-                  '$seatNumber',
-                  key: const Key('seat_number'),
-                  style: AppText.display.copyWith(fontSize: 38),
-                ),
-              ),
-              const SizedBox(height: Space.sm),
-              Text(
-                name,
-                key: const Key('seat_name'),
-                style: AppText.screenTitle,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: Space.xs),
-              const StatusIndicator(
-                label: 'Connected',
-                tone: StatusTone.success,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: Space.lg),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('Room ', style: AppText.caption),
-            Text(
-              invite.code,
-              style: AppText.bodyStrong.copyWith(letterSpacing: 2),
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.lg),
-        MedievalCard(
-          child: Column(
-            children: [
-              Text(
-                'Nothing is dealt yet.',
-                style: AppText.bodyStrong,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: Space.xxs),
-              Text(
-                'Characters arrive in a later version. For now the board knows '
-                'your name and your seat, and nothing else.',
-                style: AppText.caption,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: Space.xl),
-        DangerButton(
-          key: const Key('seat_leave'),
-          label: 'Leave the table',
-          icon: Icons.logout,
-          onPressed: onLeave,
-        ),
-      ],
-    );
   }
 }
 

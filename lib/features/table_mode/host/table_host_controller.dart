@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/host_services.dart';
+import '../../../game_engine/controllers/game_session_controller.dart';
+import '../../../game_engine/models/game_state.dart';
 import '../model/room_code.dart';
 import '../model/room_state.dart';
 import '../protocol/table_announcement.dart';
@@ -10,6 +12,7 @@ import '../protocol/table_connection.dart';
 import '../table_mode_providers.dart';
 import 'table_announcer.dart';
 import 'table_announcer_control.dart';
+import 'table_game_bridge.dart';
 import 'table_host_server.dart';
 import 'table_host_transport.dart';
 import 'table_room.dart';
@@ -50,16 +53,19 @@ final class TableHostClosed extends TableHostState {
 typedef TableHostTransportFactory = TableHostTransport Function();
 
 /// How the LAN announcement is made. Overridden in widget tests.
-typedef TableAnnouncerFactory =
-    TableAnnouncerControl Function(TableAnnouncement announcement, int port);
+typedef TableAnnouncerFactory = TableAnnouncerControl Function(
+  TableAnnouncement announcement,
+  int port,
+);
 
 final tableHostTransportFactoryProvider = Provider<TableHostTransportFactory>(
   (ref) => IoTableHostServer.new,
 );
 
 final tableAnnouncerFactoryProvider = Provider<TableAnnouncerFactory>(
-  (ref) => (announcement, port) =>
-      TableAnnouncer(announcement: announcement, port: port),
+  (ref) =>
+      (announcement, port) =>
+          TableAnnouncer(announcement: announcement, port: port),
 );
 
 final tableHostControllerProvider =
@@ -77,6 +83,7 @@ class TableHostController extends Notifier<TableHostState> {
   TableHostTransport? _transport;
   TableAnnouncerControl? _announcer;
   TableRoom? _room;
+  TableGameBridge? _bridge;
   HostServices? _hostServices;
   StreamSubscription<TableConnection>? _connectionSub;
   StreamSubscription<RoomState>? _stateSub;
@@ -93,6 +100,14 @@ class TableHostController extends Notifier<TableHostState> {
       // The container is going away; timers must not outlive it.
       unawaited(_teardown());
     });
+    // The bridge is created when a room opens; until then the callback is a
+    // no-op. Listening here, in build, is what keeps the room's public snapshot
+    // in step with the match the tablet is running.
+    ref.listen<GameState?>(
+      gameSessionProvider,
+      (_, next) => _bridge?.onGame(next),
+      fireImmediately: true,
+    );
     return const TableHostIdle();
   }
 
@@ -124,6 +139,11 @@ class TableHostController extends Notifier<TableHostState> {
     );
     _room = room;
 
+    final bridge = TableGameBridge(ref, room);
+    _bridge = bridge;
+    bridge.attach();
+    bridge.onGame(ref.read(gameSessionProvider));
+
     _connectionSub = transport.connections.listen(room.attach);
     _stateSub = room.states.listen((roomState) {
       if (state is TableHostRunning) state = TableHostRunning(roomState);
@@ -138,11 +158,7 @@ class TableHostController extends Notifier<TableHostState> {
     );
 
     final announcer = ref.read(tableAnnouncerFactoryProvider)(
-      TableAnnouncement(
-        code: code,
-        port: binding.port,
-        boardName: boardName,
-      ),
+      TableAnnouncement(code: code, port: binding.port, boardName: boardName),
       binding.port,
     );
     _announcer = announcer;
@@ -170,6 +186,15 @@ class TableHostController extends Notifier<TableHostState> {
     room.updateAddress(await read());
   }
 
+  /// Deals the selected composition across the seated players.
+  ///
+  /// False when there is no room, no match, or the deal is already out.
+  bool distributeCharacters() => _bridge?.distribute() ?? false;
+
+  /// Starts a match for the phones at the table, with the official default
+  /// composition for its size.
+  bool startMatch() => _bridge?.startMatch() ?? false;
+
   /// Releases a seat from the board, e.g. a phone that is not coming back.
   void releaseSeat(int seat) {
     final room = _room;
@@ -189,6 +214,10 @@ class TableHostController extends Notifier<TableHostState> {
 
     _addressTimer?.cancel();
     _addressTimer = null;
+
+    final bridge = _bridge;
+    _bridge = null;
+    await bridge?.dispose();
 
     // Cancelling takes effect immediately; the returned future only reports
     // when the stream has finished tidying up. Nothing below depends on that

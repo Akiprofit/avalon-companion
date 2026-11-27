@@ -1,0 +1,322 @@
+import 'package:avalon_companion/features/table_mode/model/game_snapshot.dart';
+import 'package:avalon_companion/features/table_mode/model/room_state.dart';
+import 'package:avalon_companion/features/table_mode/model/seat.dart';
+import 'package:avalon_companion/features/table_mode/model/seat_hand.dart';
+import 'package:avalon_companion/features/table_mode/player/phone_match_view.dart';
+import 'package:avalon_companion/features/table_mode/player/table_client.dart';
+import 'package:avalon_companion/core/widgets/primary_button.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The phone's phase screens. Each one is driven by the public snapshot plus
+/// this seat's own hand, so a test can pin exactly what a player is offered â€”
+/// and, just as important, what they are not.
+void main() {
+  const seats = [
+    Seat(number: 1, name: 'Ana', connected: true),
+    Seat(number: 2, name: 'Bo', connected: true),
+    Seat(number: 3, name: 'Cy', connected: true),
+    Seat(number: 4, name: 'Di', connected: true),
+    Seat(number: 5, name: 'Ed', connected: true),
+  ];
+
+  GameSnapshot game({
+    TablePhase phase = TablePhase.teamVoting,
+    int leader = 1,
+    int quest = 1,
+    int teamSize = 2,
+    List<int> team = const [],
+    int votesIn = 0,
+    int approve = 0,
+    int reject = 0,
+    int cardsIn = 0,
+    List<TableQuestRun> runs = const [],
+    TableVerdict verdict = TableVerdict.none,
+    bool? merlinIdentified,
+  }) {
+    return GameSnapshot(
+      playerCount: 5,
+      phase: phase,
+      leader: leader,
+      quest: quest,
+      teamSize: teamSize,
+      failsRequired: 1,
+      team: team,
+      approve: approve,
+      reject: reject,
+      votesIn: votesIn,
+      cardsIn: cardsIn,
+      runs: runs,
+      sizes: const [2, 3, 2, 3, 3],
+      failsPerQuest: const [1, 1, 1, 2, 1],
+      verdict: verdict,
+      merlinIdentified: merlinIdentified,
+    );
+  }
+
+  TableClientSeated seated({
+    GameSnapshot? snapshot,
+    SeatHand hand = const SeatHand(),
+    int seat = 1,
+  }) {
+    return TableClientSeated(
+      seat: seat,
+      token: 'a' * 32,
+      capacity: 14,
+      seats: seats,
+      phase: RoomPhase.lobby,
+      game: snapshot ?? game(),
+      hand: hand,
+    );
+  }
+
+  Future<void> pumpView(
+    WidgetTester tester, {
+    GameSnapshot? snapshot,
+    SeatHand hand = const SeatHand(),
+    int seat = 1,
+    void Function(List<int>)? onPropose,
+    void Function(bool)? onVote,
+    void Function(bool)? onMission,
+    void Function(int)? onAssassinate,
+    VoidCallback? onConfirm,
+  }) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PhoneMatchView(
+            seated: seated(snapshot: snapshot, hand: hand, seat: seat),
+            roomCode: 'ABC234',
+            onConfirm: onConfirm ?? () {},
+            onPropose: onPropose ?? (_) {},
+            onVote: onVote ?? (_) {},
+            onMission: onMission ?? (_) {},
+            onAssassinate: onAssassinate ?? (_) {},
+            onLeave: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a dealt seat sees its own card and the seats it knows', (
+    tester,
+  ) async {
+    var confirmed = false;
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.dealing),
+      hand: const SeatHand(
+        character: 'Merlin',
+        good: true,
+        known: [2, 3],
+        mustConfirm: true,
+      ),
+      onConfirm: () => confirmed = true,
+    );
+
+    expect(find.byKey(const Key('phone_character_name')), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('phone_character_name')))
+          .data,
+      'Merlin',
+    );
+    expect(find.textContaining('Bo and Cy'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('phone_confirm_card')));
+    expect(confirmed, isTrue);
+  });
+
+  testWidgets('a confirmed card is not asked again', (tester) async {
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.dealing),
+      hand: const SeatHand(character: 'Merlin', good: true, confirmed: true),
+    );
+
+    expect(find.byKey(const Key('phone_confirm_card')), findsNothing);
+    expect(find.byKey(const Key('phone_card_confirmed')), findsOneWidget);
+  });
+
+  testWidgets('the King cannot send a team of the wrong size', (tester) async {
+    List<int>? proposed;
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.teamSelection, leader: 1),
+      hand: const SeatHand(
+        character: 'Merlin',
+        good: true,
+        king: true,
+        mayPropose: true,
+      ),
+      onPropose: (team) => proposed = team,
+    );
+
+    PrimaryButton button() => tester.widget<PrimaryButton>(
+      find.byKey(const Key('phone_propose')),
+    );
+    Finder choice(String name) => find.descendant(
+      of: find.byKey(const Key('phone_team_picker')),
+      matching: find.text(name),
+    );
+
+    expect(button().onPressed, isNull);
+
+    await tester.tap(choice('Ana'));
+    await tester.pump();
+    expect(button().onPressed, isNull, reason: 'one of two is not enough');
+
+    await tester.tap(choice('Bo'));
+    await tester.pump();
+    expect(button().onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const Key('phone_propose')));
+    expect(proposed, [1, 2]);
+  });
+
+  testWidgets('a phone that is not the King is never offered the picker', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.teamSelection, leader: 2),
+      hand: const SeatHand(character: 'Loyal Servant', good: true),
+    );
+
+    expect(find.byKey(const Key('phone_team_picker')), findsNothing);
+    expect(find.text('Bo is choosing the team.'), findsOneWidget);
+  });
+
+  testWidgets('the vote is one tap and reports how many are in', (tester) async {
+    bool? voted;
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.teamVoting, team: [1, 2], votesIn: 2),
+      hand: const SeatHand(character: 'Merlin', good: true, mayVote: true),
+      onVote: (approve) => voted = approve,
+    );
+
+    expect(find.textContaining('2 of 5 votes in'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('phone_vote_approve')));
+    expect(voted, isTrue);
+
+    await tester.tap(find.byKey(const Key('phone_vote_reject')));
+    expect(voted, isFalse);
+  });
+
+  testWidgets('a Good player is never offered a Fail card', (tester) async {
+    bool? played;
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.quest, team: [1, 2]),
+      hand: const SeatHand(
+        character: 'Loyal Servant',
+        good: true,
+        onTeam: true,
+        mayMission: true,
+      ),
+      onMission: (fail) => played = fail,
+    );
+
+    expect(find.text('Fail'), findsNothing);
+    expect(find.textContaining('Good may only play Success'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('phone_mission_success')));
+    expect(played, isFalse);
+  });
+
+  testWidgets('an Evil player may play either card', (tester) async {
+    bool? played;
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.quest, team: [1, 2]),
+      hand: const SeatHand(
+        character: 'Assassin',
+        good: false,
+        onTeam: true,
+        mayMission: true,
+      ),
+      onMission: (fail) => played = fail,
+    );
+
+    await tester.tap(find.byKey(const Key('phone_mission_fail')));
+    expect(played, isTrue);
+  });
+
+  testWidgets('the Assassin cannot name their own seat', (tester) async {
+    int? named;
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.assassination),
+      hand: const SeatHand(character: 'Assassin', good: false, mayAssassinate: true),
+      onAssassinate: (seat) => named = seat,
+    );
+
+    Finder inPicker(String name) => find.descendant(
+      of: find.byKey(const Key('phone_assassin')),
+      matching: find.text(name),
+    );
+
+    expect(inPicker('Ana'), findsNothing, reason: 'that is the Assassin');
+    expect(inPicker('Bo'), findsOneWidget);
+
+    await tester.tap(inPicker('Bo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Name Bo as Merlin?'), findsOneWidget);
+
+    await tester.tap(find.text('Name Bo'));
+    await tester.pumpAndSettle();
+    expect(named, 2);
+  });
+
+  testWidgets('a player waiting on the vote sees the tally, not the ballots', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      snapshot: game(
+        phase: TablePhase.teamVoting,
+        team: [1, 2],
+        votesIn: 3,
+      ),
+      hand: const SeatHand(character: 'Loyal Servant', good: true),
+    );
+
+    expect(find.text('3 of 5 votes are in.'), findsOneWidget);
+    expect(find.text('Ana and Bo'), findsOneWidget);
+    expect(find.byKey(const Key('phone_vote')), findsNothing);
+  });
+
+  testWidgets('the finished match names the winner and the accusation', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      snapshot: game(
+        phase: TablePhase.finished,
+        verdict: TableVerdict.evil,
+        merlinIdentified: true,
+      ),
+      hand: const SeatHand(character: 'Merlin', good: true),
+    );
+
+    expect(find.text('EVIL WINS'), findsOneWidget);
+    expect(find.text('The Assassin named Merlin.'), findsOneWidget);
+  });
+
+  testWidgets('a phone that is not on the team cannot play a card', (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.quest, team: [2, 3], cardsIn: 1),
+      hand: const SeatHand(character: 'Loyal Servant', good: true),
+    );
+
+    expect(find.byKey(const Key('phone_mission')), findsNothing);
+    expect(find.text('The quest is underway'), findsOneWidget);
+  });
+}
+
+

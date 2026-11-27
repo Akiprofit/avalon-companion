@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import '../model/game_snapshot.dart';
 import '../model/room_state.dart';
 import '../model/seat.dart';
+import '../model/seat_hand.dart';
 import 'table_protocol.dart';
 
 /// One frame, in either direction.
@@ -84,6 +86,96 @@ final class LeaveMessage extends TableMessage {
   };
 }
 
+/// What a phone may do on its turn.
+enum TableActionKind {
+  propose('propose'),
+  vote('vote'),
+  mission('mission'),
+  assassinate('assassinate'),
+  lady('lady'),
+  confirm('confirm');
+
+  const TableActionKind(this.wire);
+
+  final String wire;
+
+  static TableActionKind? fromWire(String? value) {
+    for (final kind in values) {
+      if (kind.wire == value) return kind;
+    }
+    return null;
+  }
+}
+
+/// One turn's action, from a phone. The board checks it against the sender's
+/// seat and the match phase; an action is a request, never an instruction.
+final class ActionMessage extends TableMessage {
+  const ActionMessage.propose(this.seats)
+    : kind = TableActionKind.propose,
+      seat = null,
+      approve = null,
+      fail = null;
+
+  const ActionMessage.vote(this.approve)
+    : kind = TableActionKind.vote,
+      seats = const [],
+      seat = null,
+      fail = null;
+
+  const ActionMessage.mission(this.fail)
+    : kind = TableActionKind.mission,
+      seats = const [],
+      seat = null,
+      approve = null;
+
+  const ActionMessage.assassinate(this.seat)
+    : kind = TableActionKind.assassinate,
+      seats = const [],
+      approve = null,
+      fail = null;
+
+  const ActionMessage.lady(this.seat)
+    : kind = TableActionKind.lady,
+      seats = const [],
+      approve = null,
+      fail = null;
+
+  const ActionMessage.confirm()
+    : kind = TableActionKind.confirm,
+      seats = const [],
+      seat = null,
+      approve = null,
+      fail = null;
+
+  final TableActionKind kind;
+
+  /// For `propose`: the seats the King wants.
+  final List<int> seats;
+
+  /// For `assassinate` and `lady`: the chosen seat.
+  final int? seat;
+
+  /// For `vote`: approve or reject.
+  final bool? approve;
+
+  /// For `mission`: whether this player plays a Fail card.
+  final bool? fail;
+
+  @override
+  String get type => 'action';
+
+  @override
+  Map<String, Object?> toJson() => {
+    'v': TableProtocol.version,
+    'type': type,
+    'kind': kind.wire,
+    if (seats.isNotEmpty) 'seats': seats,
+    if (seat != null) 'seat': seat,
+    if (approve != null) 'approve': approve,
+    if (fail != null) 'fail': fail,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Board → phone
 // ---------------------------------------------------------------------------
@@ -97,6 +189,7 @@ final class WelcomeMessage extends TableMessage {
     required this.capacity,
     required this.phase,
     required this.seats,
+    this.game,
   });
 
   final int seat;
@@ -108,6 +201,9 @@ final class WelcomeMessage extends TableMessage {
   final int capacity;
   final RoomPhase phase;
   final List<Seat> seats;
+
+  /// The match as it stands, so a phone that reconnects is never blind.
+  final GameSnapshot? game;
 
   @override
   String get type => 'welcome';
@@ -122,6 +218,41 @@ final class WelcomeMessage extends TableMessage {
     'capacity': capacity,
     'phase': phase.wire,
     'seats': [for (final seat in seats) seat.toJson()],
+    if (game != null) 'game': game!.toJson(),
+  };
+}
+
+/// The match changed. Public state only — see [GameSnapshot].
+final class GameMessage extends TableMessage {
+  const GameMessage(this.game);
+
+  final GameSnapshot game;
+
+  @override
+  String get type => 'game';
+
+  @override
+  Map<String, Object?> toJson() => {
+    'v': TableProtocol.version,
+    'type': type,
+    'game': game.toJson(),
+  };
+}
+
+/// One seat's private hand. Sent over that seat's socket and no other.
+final class HandMessage extends TableMessage {
+  const HandMessage(this.hand);
+
+  final SeatHand hand;
+
+  @override
+  String get type => 'hand';
+
+  @override
+  Map<String, Object?> toJson() => {
+    'v': TableProtocol.version,
+    'type': type,
+    'hand': hand.toJson(),
   };
 }
 
@@ -288,11 +419,14 @@ const Set<String> _knownTypes = {
   'hello',
   'ping',
   'leave',
+  'action',
   'welcome',
   'state',
   'presence',
   'pong',
   'error',
+  'game',
+  'hand',
 };
 
 TableMessage _messageOf(String type, Map<String, Object?> map) {
@@ -307,6 +441,8 @@ TableMessage _messageOf(String type, Map<String, Object?> map) {
       return PingMessage(t: _int(map, 't'));
     case 'leave':
       return const LeaveMessage();
+    case 'action':
+      return _actionOf(map);
     case 'welcome':
       return WelcomeMessage(
         seat: _int(map, 'seat'),
@@ -315,7 +451,12 @@ TableMessage _messageOf(String type, Map<String, Object?> map) {
         capacity: _int(map, 'capacity'),
         phase: RoomPhase.fromWire(_string(map, 'phase')),
         seats: _seats(map),
+        game: map['game'] is Map ? GameSnapshot.fromJson(_map(map, 'game')) : null,
       );
+    case 'game':
+      return GameMessage(GameSnapshot.fromJson(_map(map, 'game')));
+    case 'hand':
+      return HandMessage(SeatHand.fromJson(_map(map, 'hand')));
     case 'state':
       return StateMessage(
         capacity: _int(map, 'capacity'),
@@ -363,6 +504,42 @@ bool _bool(Map<String, Object?> map, String key) {
   final value = map[key];
   if (value is! bool) throw FormatException('missing $key');
   return value;
+}
+
+Map<String, Object?> _map(Map<String, Object?> map, String key) {
+  final value = map[key];
+  if (value is! Map) throw FormatException('missing $key');
+  return {
+    for (final entry in value.entries) '${entry.key}': entry.value,
+  };
+}
+
+/// Reads one action and refuses a shape that does not match its kind, so a
+/// malformed `vote` cannot arrive as a `mission`.
+TableMessage _actionOf(Map<String, Object?> map) {
+  final kind = TableActionKind.fromWire(_string(map, 'kind'));
+  if (kind == null) throw FormatException('unknown action ${map['kind']}');
+  return switch (kind) {
+    TableActionKind.propose => ActionMessage.propose(
+      _intList(map, 'seats'),
+    ),
+    TableActionKind.vote => ActionMessage.vote(_bool(map, 'approve')),
+    TableActionKind.mission => ActionMessage.mission(_bool(map, 'fail')),
+    TableActionKind.assassinate => ActionMessage.assassinate(
+      _int(map, 'seat'),
+    ),
+    TableActionKind.lady => ActionMessage.lady(_int(map, 'seat')),
+    TableActionKind.confirm => const ActionMessage.confirm(),
+  };
+}
+
+List<int> _intList(Map<String, Object?> map, String key) {
+  final value = map[key];
+  if (value is! List) throw FormatException('missing $key');
+  return [
+    for (final item in value)
+      if (item is int) item else throw FormatException('$key is not a list of seats'),
+  ];
 }
 
 List<Seat> _seats(Map<String, Object?> map) {

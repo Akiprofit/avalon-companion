@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import '../model/game_snapshot.dart';
 import '../model/room_state.dart';
 import '../model/seat.dart';
+import '../model/seat_hand.dart';
 import '../protocol/table_connection.dart';
 import '../protocol/table_invite.dart';
 import '../protocol/table_message.dart';
@@ -34,6 +36,8 @@ final class TableClientSeated extends TableClientState {
     required this.capacity,
     required this.seats,
     required this.phase,
+    this.game = const GameSnapshot.lobby(),
+    this.hand = const SeatHand(),
   });
 
   final int seat;
@@ -44,6 +48,12 @@ final class TableClientSeated extends TableClientState {
   final int capacity;
   final List<Seat> seats;
   final RoomPhase phase;
+
+  /// The match as every phone may see it.
+  final GameSnapshot game;
+
+  /// This seat's private hand. Empty until the host deals.
+  final SeatHand hand;
 }
 
 /// The board refused, and will refuse again on the same terms.
@@ -191,6 +201,11 @@ class TableClient {
     );
   }
 
+  /// Sends one turn's action. The board decides whether it is allowed.
+  void sendAction(ActionMessage action) {
+    _connection?.send(action.encode());
+  }
+
   /// Clears the give-up state and tries again, e.g. from a Retry button.
   Future<void> retry() async {
     if (_disposed) return;
@@ -258,13 +273,14 @@ class TableClient {
     if (result is! TableDecoded) return;
 
     switch (result.message) {
-      case WelcomeMessage(:final seat, :final token, :final capacity, :final seats, :final phase):
+      case WelcomeMessage(:final seat, :final token, :final capacity, :final seats, :final phase, :final game):
         final next = TableClientSeated(
           seat: seat,
           token: token,
           capacity: capacity,
           seats: seats,
           phase: phase,
+          game: game ?? const GameSnapshot.lobby(),
         );
         if (welcome.isCompleted) {
           _token = token;
@@ -282,6 +298,38 @@ class TableClient {
               capacity: capacity,
               seats: seats,
               phase: phase,
+              game: current.game,
+              hand: current.hand,
+            ),
+          );
+        }
+      case GameMessage(:final game):
+        final current = _state;
+        if (current is TableClientSeated) {
+          _emit(
+            TableClientSeated(
+              seat: current.seat,
+              token: current.token,
+              capacity: current.capacity,
+              seats: current.seats,
+              phase: current.phase,
+              game: game,
+              hand: current.hand,
+            ),
+          );
+        }
+      case HandMessage(:final hand):
+        final current = _state;
+        if (current is TableClientSeated) {
+          _emit(
+            TableClientSeated(
+              seat: current.seat,
+              token: current.token,
+              capacity: current.capacity,
+              seats: current.seats,
+              phase: current.phase,
+              game: current.game,
+              hand: hand,
             ),
           );
         }
@@ -300,6 +348,8 @@ class TableClient {
                       : other,
               ],
               phase: current.phase,
+              game: current.game,
+              hand: current.hand,
             ),
           );
         }
@@ -314,6 +364,7 @@ class TableClient {
       case PingMessage():
       case HelloMessage():
       case LeaveMessage():
+      case ActionMessage():
         break;
     }
   }

@@ -1,12 +1,23 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../model/game_snapshot.dart';
 import '../model/room_code.dart';
 import '../model/room_state.dart';
+import '../model/seat_hand.dart';
 import '../protocol/table_connection.dart';
 import '../protocol/table_message.dart';
 import '../protocol/table_protocol.dart';
 import 'table_session.dart';
+
+/// One action, with the seat the board derived from the socket rather than
+/// from anything the phone said about itself.
+class SeatAction {
+  const SeatAction({required this.seat, required this.action});
+
+  final int seat;
+  final ActionMessage action;
+}
 
 /// The board's side of the protocol: connections in, room state out.
 ///
@@ -42,6 +53,11 @@ class TableRoom {
   final Map<String, StreamSubscription<String>> _subscriptions = {};
   final StreamController<RoomState> _states =
       StreamController<RoomState>.broadcast();
+  final StreamController<SeatAction> _actions =
+      StreamController<SeatAction>.broadcast();
+  final StreamController<int> _seated = StreamController<int>.broadcast();
+
+  GameSnapshot? _game;
 
   bool _closed = false;
 
@@ -49,10 +65,20 @@ class TableRoom {
 
   /// The room as the board renders it. No tokens, no private bookkeeping.
   RoomState get state =>
-      _session.roomState(address: address, port: port);
+      _session.roomState(address: address, port: port).copyWith(game: game);
 
   /// Fires on every change to [state].
   Stream<RoomState> get states => _states.stream;
+
+  /// The match as every phone may see it. Lobby until the host publishes one.
+  GameSnapshot get game => _game ?? const GameSnapshot.lobby();
+
+  /// Actions from phones, tagged with the seat the board derived.
+  Stream<SeatAction> get actions => _actions.stream;
+
+  /// Every seat that has just been welcomed, including a reconnect. The bridge
+  /// answers by sending that seat its private hand.
+  Stream<int> get seated => _seated.stream;
 
   int get seatedCount => _session.seats.length;
 
@@ -73,6 +99,27 @@ class TableRoom {
     if (trimmed.isEmpty || trimmed == _address) return;
     _address = trimmed;
     _publish();
+  }
+
+  /// Publishes the match as every phone may see it.
+  ///
+  /// The board sends the whole snapshot every time it changes: the object is a
+  /// few hundred bytes, and a full snapshot means a phone that missed one frame
+  /// is still correct on the next.
+  void updateGame(GameSnapshot game) {
+    if (_closed) return;
+    _game = game;
+    _sendToSeated(GameMessage(game).encode());
+    _publish();
+  }
+
+  /// Sends one seat its private hand. A seat with no live socket is skipped;
+  /// the hand is re-sent on reconnect through [seated].
+  void sendHand(int seatNumber, SeatHand hand) {
+    if (_closed) return;
+    final connectionId = _session.connectionForSeat(seatNumber);
+    if (connectionId == null) return;
+    _connections[connectionId]?.send(HandMessage(hand).encode());
   }
 
   /// Takes a newly accepted socket. Frames are handled as they arrive.
@@ -112,6 +159,8 @@ class TableRoom {
       );
     }
     await _states.close();
+    await _actions.close();
+    await _seated.close();
   }
 
   /// Marks silent phones away and drops sockets that never said hello.
@@ -189,6 +238,13 @@ class TableRoom {
           connection.close(code: TableCloseCode.normal, reason: 'left'),
         );
         _drop(connection.id);
+      case ActionMessage action:
+        final seat = _session.seatNumberForConnection(connection.id);
+        if (seat == null) {
+          _sendError(connection, TableErrorCode.notSeated);
+          return;
+        }
+        _actions.add(SeatAction(seat: seat, action: action));
       case _:
         _sendError(connection, TableErrorCode.unknownType);
     }
@@ -240,8 +296,10 @@ class TableRoom {
             capacity: capacity,
             phase: RoomPhase.lobby,
             seats: _session.seats,
+            game: _game,
           ).encode(),
         );
+        _seated.add(seatNumber);
         _broadcastState();
       case JoinRejected(:final code):
         _sendError(connection, code);
@@ -289,15 +347,13 @@ class TableRoom {
   void _broadcastState() {
     if (_closed) return;
     final current = state;
-    final frame = StateMessage(
-      capacity: capacity,
-      phase: current.phase,
-      seats: current.seats,
-    ).encode();
-    for (final id in _connections.keys.toList()) {
-      if (_session.seatNumberForConnection(id) == null) continue;
-      _connections[id]?.send(frame);
-    }
+    _sendToSeated(
+      StateMessage(
+        capacity: capacity,
+        phase: current.phase,
+        seats: current.seats,
+      ).encode(),
+    );
     _publish();
   }
 
@@ -306,15 +362,21 @@ class TableRoom {
     if (_closed) return;
     final seat = _session.seatAt(seatNumber);
     if (seat == null) return;
-    final frame = PresenceMessage(
-      seat: seatNumber,
-      connected: seat.connected,
-    ).encode();
+    _sendToSeated(
+      PresenceMessage(
+        seat: seatNumber,
+        connected: seat.connected,
+      ).encode(),
+    );
+    _publish();
+  }
+
+  /// Sends one frame to every connection that holds a seat.
+  void _sendToSeated(String frame) {
     for (final id in _connections.keys.toList()) {
       if (_session.seatNumberForConnection(id) == null) continue;
       _connections[id]?.send(frame);
     }
-    _publish();
   }
 
   void _publish() {

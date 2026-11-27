@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../model/room_code.dart';
 import '../protocol/table_invite.dart';
+import '../protocol/table_message.dart';
 import '../protocol/table_protocol.dart';
 import 'io_table_transport.dart';
 import 'table_client.dart';
@@ -203,9 +204,28 @@ class TableClientController extends Notifier<JoinState> {
     await _client?.retry();
   }
 
+  // -------------------------------------------------------------------------
+  // Turn actions
+  //
+  // Each is a request. The board checks it against the seat it derived from
+  // the socket and against the phase; a phone cannot act out of turn.
+  // -------------------------------------------------------------------------
+
+  void confirmCard() => _client?.sendAction(const ActionMessage.confirm());
+
+  void proposeTeam(List<int> seats) =>
+      _client?.sendAction(ActionMessage.propose(seats));
+
+  void vote(bool approve) => _client?.sendAction(ActionMessage.vote(approve));
+
+  void playMission({required bool fail}) =>
+      _client?.sendAction(ActionMessage.mission(fail));
+
+  void assassinate(int seat) =>
+      _client?.sendAction(ActionMessage.assassinate(seat));
+
   /// Gives the seat up: the board releases it at once.
-  Future<void> leave() async {
-    _stopPing();
+  Future<void> leave() async {    _stopPing();
     _retryTimer?.cancel();
     _retryTimer = null;
 

@@ -1,3 +1,4 @@
+import 'game_snapshot.dart';
 import 'seat.dart';
 
 /// Where the room is in its life.
@@ -33,6 +34,7 @@ class RoomState {
     required this.capacity,
     required this.seats,
     this.phase = RoomPhase.lobby,
+    this.game = const GameSnapshot.lobby(),
   });
 
   /// The six-character code the board prints.
@@ -48,6 +50,9 @@ class RoomState {
   final List<Seat> seats;
 
   final RoomPhase phase;
+
+  /// The match as the table may see it. Lobby until the host publishes one.
+  final GameSnapshot game;
 
   int get seatedCount => seats.length;
 
@@ -86,6 +91,7 @@ class RoomState {
     int? capacity,
     List<Seat>? seats,
     RoomPhase? phase,
+    GameSnapshot? game,
   }) {
     return RoomState(
       code: code ?? this.code,
@@ -94,6 +100,7 @@ class RoomState {
       capacity: capacity ?? this.capacity,
       seats: seats ?? this.seats,
       phase: phase ?? this.phase,
+      game: game ?? this.game,
     );
   }
 

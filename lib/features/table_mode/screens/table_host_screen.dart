@@ -25,6 +25,7 @@ import '../protocol/table_invite.dart';
 import '../widgets/join_qr.dart';
 import '../widgets/room_code_card.dart';
 import '../widgets/seat_row.dart';
+import '../widgets/table_quest_strip.dart';
 
 /// Screen — the board. Opens one room and shows who is at the table.
 ///
@@ -61,9 +62,8 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
       showBackButton: true,
       onBack: () => context.goNamed(RouteNames.home),
       child: switch (state) {
-        TableHostIdle() || TableHostStarting() => const LoadingState(
-          label: 'Opening the room…',
-        ),
+        TableHostIdle() ||
+        TableHostStarting() => const LoadingState(label: 'Opening the room…'),
         TableHostFailed(:final failure) => _FailedView(
           failure: failure,
           onRetry: () =>
@@ -73,6 +73,8 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
           room: room,
           onClose: _closeRoom,
           onRelease: _releaseSeat,
+          onStart: _startMatch,
+          onDeal: _dealCards,
         ),
         TableHostClosed() => _ClosedView(
           onHome: () => context.goNamed(RouteNames.home),
@@ -95,6 +97,46 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
     await ref.read(tableHostControllerProvider.notifier).closeRoom();
     if (!mounted) return;
     context.goNamed(RouteNames.home);
+  }
+
+  /// Starts a match for the phones at the table.
+  ///
+  /// The board uses the official default composition for the table size; the
+  /// seats become the players in seating order.
+  Future<void> _startMatch() async {
+    final confirmed = await showConfirmation(
+      context,
+      title: 'Start the match?',
+      message:
+          'The phones at the table become the players, in seat order. '
+          'You deal the cards next.',
+      confirmLabel: 'Start the match',
+    );
+    if (!confirmed || !mounted) return;
+
+    final started = ref.read(tableHostControllerProvider.notifier).startMatch();
+    if (!started && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('A table needs 5 to 10 seated players to start.'),
+        ),
+      );
+    }
+  }
+
+  /// Deals one character to each seat, privately.
+  Future<void> _dealCards() async {
+    final confirmed = await showConfirmation(
+      context,
+      title: 'Deal the cards?',
+      message:
+          'Each phone receives its own character, and only its own. '
+          'The deal cannot be changed once it is out.',
+      confirmLabel: 'Deal the cards',
+    );
+    if (!confirmed || !mounted) return;
+
+    ref.read(tableHostControllerProvider.notifier).distributeCharacters();
   }
 
   Future<void> _releaseSeat(Seat seat) async {
@@ -128,8 +170,7 @@ class _FailedView extends StatelessWidget {
         HostBindFailure.noPort =>
           'This device could not open a port for the room. Close other apps '
               'and try again.',
-        HostBindFailure.refused =>
-          'This device refused to open the room. Try again, or restart the app.',
+        HostBindFailure.refused => 'This device refused to open the room. Try again, or restart the app.',
       },
       onRetry: onRetry,
     );
@@ -146,7 +187,8 @@ class _ClosedView extends StatelessWidget {
     return EmptyState(
       icon: Icons.meeting_room_outlined,
       title: 'The room is closed',
-      message: 'The code no longer works. Open a new room when the table is ready.',
+      message:
+          'The code no longer works. Open a new room when the table is ready.',
       action: PrimaryButton(
         key: const Key('table_host_home'),
         label: 'Back to Home',
@@ -161,11 +203,15 @@ class _BoardView extends StatelessWidget {
     required this.room,
     required this.onClose,
     required this.onRelease,
+    required this.onStart,
+    required this.onDeal,
   });
 
   final RoomState room;
   final VoidCallback onClose;
   final ValueChanged<Seat> onRelease;
+  final VoidCallback onStart;
+  final VoidCallback onDeal;
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +224,13 @@ class _BoardView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= kBoardBreakpoint;
-        final left = _JoinColumn(room: room, invite: invite, wide: wide);
+        final left = _JoinColumn(
+          room: room,
+          invite: invite,
+          wide: wide,
+          onStart: onStart,
+          onDeal: onDeal,
+        );
         final right = _SeatsCard(
           room: room,
           onClose: onClose,
@@ -225,11 +277,15 @@ class _JoinColumn extends StatelessWidget {
     required this.room,
     required this.invite,
     required this.wide,
+    required this.onStart,
+    required this.onDeal,
   });
 
   final RoomState room;
   final TableInvite invite;
   final bool wide;
+  final VoidCallback onStart;
+  final VoidCallback onDeal;
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +325,120 @@ class _JoinColumn extends StatelessWidget {
           style: AppText.caption,
           textAlign: TextAlign.center,
         ),
+        const SizedBox(height: Space.lg),
+        _MatchCard(room: room, onStart: onStart, onDeal: onDeal),
       ],
+    );
+  }
+}
+
+/// The match on the board: start it, deal it, then follow it.
+///
+/// It reads the public snapshot only. It can say that the cards are out and
+/// how many players have seen theirs; it cannot say who holds what, because
+/// the snapshot does not know.
+class _MatchCard extends StatelessWidget {
+  const _MatchCard({
+    required this.room,
+    required this.onStart,
+    required this.onDeal,
+  });
+
+  final RoomState room;
+  final VoidCallback onStart;
+  final VoidCallback onDeal;
+
+  @override
+  Widget build(BuildContext context) {
+    final game = room.game;
+    if (game.playerCount == 0) return _startPanel();
+
+    final dealing = game.dealt && game.confirmed < game.playerCount;
+    return MedievalCard(
+      key: const Key('table_host_match'),
+      showTopRule: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: SectionHeader(
+                  title: 'The match',
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+              MetaPill(
+                label: game.dealt ? 'Cards out' : 'Not dealt',
+                color: game.dealt
+                    ? AppColors.questSuccess
+                    : AppColors.mutedText,
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.md),
+          TableQuestStrip(game: game),
+          if (dealing) ...[
+            const SizedBox(height: Space.md),
+            Text(
+              '${game.confirmed} of ${game.playerCount} players have seen '
+              'their card.',
+              key: const Key('table_host_deal_progress'),
+              style: AppText.bodyStrong,
+              textAlign: TextAlign.center,
+            ),
+          ],
+          if (!game.dealt) ...[
+            const SizedBox(height: Space.md),
+            PrimaryButton(
+              key: const Key('table_host_deal'),
+              label: 'Deal the cards',
+              icon: Icons.style_outlined,
+              onPressed: onDeal,
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              'Each phone sees only its own card. Nothing is shown here.',
+              style: AppText.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _startPanel() {
+    final ready = room.seatedCount >= 5 && room.seatedCount <= 10;
+    return MedievalCard(
+      key: const Key('table_host_start'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Start the match',
+            style: AppText.sectionTitle,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.xxs),
+          Text(
+            room.seatedCount < 5
+                ? 'At least 5 players must be seated. '
+                      '${room.seatedCount} of 5 are here.'
+                : '${room.seatedCount} players are seated. The cards are dealt '
+                      'after you start.',
+            style: AppText.caption,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: Space.md),
+          PrimaryButton(
+            key: const Key('table_host_start_button'),
+            label: 'Start the match',
+            icon: Icons.play_arrow,
+            onPressed: ready ? onStart : null,
+          ),
+        ],
+      ),
     );
   }
 }

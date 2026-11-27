@@ -1,0 +1,324 @@
+import 'dart:convert';
+
+import 'package:avalon_companion/features/table_mode/host/table_game_bridge.dart';
+import 'package:avalon_companion/features/table_mode/host/table_room.dart';
+import 'package:avalon_companion/features/table_mode/model/game_snapshot.dart';
+import 'package:avalon_companion/features/table_mode/protocol/table_message.dart';
+import 'package:avalon_companion/game_engine/controllers/game_session_controller.dart';
+import 'package:avalon_companion/game_engine/models/character.dart';
+import 'package:avalon_companion/game_engine/models/composition.dart';
+import 'package:avalon_companion/game_engine/models/game_state.dart';
+import 'package:avalon_companion/game_engine/models/phase.dart';
+import 'package:avalon_companion/game_engine/rules/avalon_tables.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_table_network.dart';
+
+/// The bridge is the whole multiplayer loop without a screen: the engine on the
+/// tablet, the public snapshot on every phone, a private hand on one, and one
+/// action per turn coming back.
+void main() {
+  late ProviderContainer container;
+  late TableRoom room;
+  late TableGameBridge bridge;
+
+  final bridgeProvider = Provider<TableGameBridge>((ref) {
+    final bridge = TableGameBridge(
+      ref,
+      room,
+      revealBeat: Duration.zero,
+      pause: (_) async {},
+    );
+    // The controller does this in its own build; here the provider stands in
+    // for it, so engine changes reach the room exactly as they do in the app.
+    ref.listen<GameState?>(
+      gameSessionProvider,
+      (_, next) => bridge.onGame(next),
+      fireImmediately: true,
+    );
+    bridge.attach();
+    return bridge;
+  });
+
+  setUp(() {
+    room = TableRoom(
+      code: 'ABC234',
+      address: '192.168.43.1',
+      port: 8787,
+      boardName: 'Avalon board',
+      clock: () => DateTime(2026, 11, 27, 20),
+    );
+    container = ProviderContainer();
+    bridge = container.read(bridgeProvider)..attach();
+  });
+
+  tearDown(() async {
+    await bridge.dispose();
+    container.dispose();
+    await room.close();
+  });
+
+  Composition compositionFor(int players) {
+    final defaults = AvalonTables.defaultComposition(players);
+    return Composition(
+      playerCount: players,
+      counts: {
+        for (final character in Character.values)
+          if ((defaults[character.label] ?? 0) > 0)
+            character: defaults[character.label]!,
+      },
+    );
+  }
+
+  void startMatch({int players = 5}) {
+    container.read(gameSessionProvider.notifier).start(
+      names: [for (var i = 1; i <= players; i++) 'P$i'],
+      composition: compositionFor(players),
+    );
+  }
+
+  GameState game() => container.read(gameSessionProvider)!;
+
+  Future<List<FakeSocketPair>> seatPhones(int count) async {
+    final phones = <FakeSocketPair>[];
+    for (var seat = 1; seat <= count; seat++) {
+      final pair = FakeSocketPair();
+      room.attach(pair.host);
+      pair.phone.send(
+        HelloMessage(code: 'ABC234', name: 'P$seat').encode(),
+      );
+      await settle();
+      phones.add(pair);
+    }
+    return phones;
+  }
+
+  TableMessage lastOfType(FakeTableConnection phone, Type type) {
+    final matches = [
+      for (final raw in phone.received)
+        if ((decodeTableFrame(raw) as TableDecoded).message case final message
+            when message.runtimeType == type)
+          message,
+    ];
+    return matches.last;
+  }
+
+  Future<void> send(FakeSocketPair phone, TableMessage action) async {
+    phone.phone.send(action.encode());
+    await settle();
+  }
+
+  test('the board starts a match for the seats it can see', () async {
+    await seatPhones(5);
+
+    expect(bridge.startMatch(), isTrue);
+    await settle();
+
+    expect(game().playerCount, 5);
+    expect(game().players.map((player) => player.name), [
+      'P1',
+      'P2',
+      'P3',
+      'P4',
+      'P5',
+    ]);
+    expect(room.game.phase, TablePhase.setup);
+    expect(room.game.dealt, isFalse);
+  });
+
+  test('a table of four cannot start a match', () async {
+    await seatPhones(4);
+
+    expect(bridge.startMatch(), isFalse);
+    await settle();
+
+    expect(room.game.playerCount, 0);
+    expect(room.game.phase, TablePhase.lobby);
+  });
+
+  test('distributing marks the deal as out, without naming a card', () async {
+    startMatch();
+    await seatPhones(5);
+
+    expect(room.game.dealt, isFalse);
+    bridge.distribute();
+    await settle();
+
+    expect(room.game.dealt, isTrue);
+    expect(room.game.confirmed, 0);
+  });
+
+  test('distributing deals one hand per seat and puts every phone in dealing',
+      () async {
+    startMatch();
+    final phones = await seatPhones(5);
+
+    expect(bridge.distribute(), isTrue);
+    await settle();
+
+    expect(room.game.phase, TablePhase.dealing);
+    final characters = [
+      for (final phone in phones)
+        (lastOfType(phone.phone, HandMessage) as HandMessage).hand.character,
+    ];
+    expect(characters.whereType<String>(), hasLength(5));
+    expect(bridge.deal, isNotNull);
+  });
+
+  test('the public snapshot never carries a role, even with a deal out',
+      () async {
+    startMatch();
+    await seatPhones(5);
+    bridge.distribute();
+    await settle();
+
+    final json = jsonEncode(room.game.toJson());
+    for (final forbidden in [
+      'Merlin',
+      'Percival',
+      'Morgana',
+      'Assassin',
+      'Oberon',
+      'Mordred',
+      'Loyal Servant',
+      'Minion',
+    ]) {
+      expect(json, isNot(contains(forbidden)), reason: forbidden);
+    }
+  });
+
+  test('every confirmation moves the room out of dealing', () async {
+    startMatch();
+    final phones = await seatPhones(5);
+    bridge.distribute();
+    await settle();
+
+    for (final phone in phones) {
+      await send(phone, const ActionMessage.confirm());
+    }
+
+    expect(room.game.phase, TablePhase.setup);
+    expect(room.game.confirmed, 5);
+  });
+
+  test('a King proposes, the table votes, and the quest is resolved', () async {
+    startMatch();
+    final phones = await seatPhones(5);
+    bridge.distribute();
+    await settle();
+    for (final phone in phones) {
+      await send(phone, const ActionMessage.confirm());
+    }
+
+    container.read(gameSessionProvider.notifier)
+      ..startNight()
+      ..endNight()
+      ..chooseLord(1)
+      ..beginTeamSelection();
+    await settle();
+    expect(room.game.phase, TablePhase.teamSelection);
+
+    await send(phones[0], const ActionMessage.propose([1, 2]));
+    expect(room.game.phase, TablePhase.teamVoting);
+    expect(room.game.team, [1, 2]);
+
+    for (final phone in phones) {
+      await send(phone, const ActionMessage.vote(true));
+    }
+
+    expect(room.game.phase, TablePhase.quest);
+    await send(phones[0], const ActionMessage.mission(false));
+    await send(phones[1], const ActionMessage.mission(false));
+
+    expect(room.game.runs, hasLength(1));
+    expect(room.game.runs.single.success, isTrue);
+    expect(room.game.successes, 1);
+    expect(game().phase, Phase.dayDiscussion);
+  });
+
+  test('a good player cannot play a Fail card, whatever the phone sends',
+      () async {
+    startMatch();
+    final phones = await seatPhones(5);
+    bridge.distribute();
+    await settle();
+    for (final phone in phones) {
+      await send(phone, const ActionMessage.confirm());
+    }
+
+    final deal = bridge.deal!;
+    final goodSeat = deal.seats.firstWhere(
+      (seat) => deal.allegianceFor(seat) == Allegiance.good,
+    );
+    final otherSeat = deal.seats.firstWhere((seat) => seat != goodSeat);
+
+    container.read(gameSessionProvider.notifier)
+      ..startNight()
+      ..endNight()
+      ..chooseLord(goodSeat)
+      ..beginTeamSelection();
+    await settle();
+
+    await send(
+      phones[goodSeat - 1],
+      ActionMessage.propose([goodSeat, otherSeat]),
+    );
+    for (final phone in phones) {
+      await send(phone, const ActionMessage.vote(true));
+    }
+
+    // The good player tries to fail; the bridge refuses it, so the quest only
+    // resolves when the second, honest card arrives — and it is a success.
+    await send(phones[goodSeat - 1], const ActionMessage.mission(true));
+    expect(room.game.phase, TablePhase.quest);
+    await send(phones[otherSeat - 1], const ActionMessage.mission(false));
+
+    expect(room.game.runs.single.success, isTrue);
+  });
+
+  test('only the Assassin can name Merlin, and naming Merlin wins for evil',
+      () async {
+    startMatch();
+    final phones = await seatPhones(5);
+    bridge.distribute();
+    await settle();
+    for (final phone in phones) {
+      await send(phone, const ActionMessage.confirm());
+    }
+
+    final controller = container.read(gameSessionProvider.notifier);
+    controller
+      ..startNight()
+      ..endNight()
+      ..chooseLord(1);
+    for (var quest = 1; quest <= 3; quest++) {
+      controller
+        ..beginTeamSelection()
+        ..proposeTeam([
+          for (var seat = 1; seat <= game().requiredTeamSize; seat++) seat,
+        ])
+        ..recordVotes(approve: 5, reject: 0)
+        ..resolveTeamVote()
+        ..recordQuest(failCards: 0);
+    }
+    await settle();
+    expect(game().phase, Phase.assassination);
+
+    final deal = bridge.deal!;
+    final assassin = deal.assassinSeat!;
+    final notAssassin = deal.seats.firstWhere((seat) => seat != assassin);
+
+    // Someone else tries it first: nothing happens.
+    await send(phones[notAssassin - 1], ActionMessage.assassinate(deal.merlinSeat));
+    expect(game().phase, Phase.assassination);
+
+    await send(
+      phones[assassin - 1],
+      ActionMessage.assassinate(deal.merlinSeat),
+    );
+
+    expect(game().phase, Phase.evilVictory);
+    expect(room.game.verdict, TableVerdict.evil);
+  });
+}
