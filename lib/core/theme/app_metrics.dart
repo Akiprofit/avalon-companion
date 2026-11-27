@@ -48,6 +48,22 @@ abstract final class QuestMetrics {
   static const banner = 52.0;
 }
 
+/// The private character card a phone holds up to its own eyes.
+///
+/// The art is the print pack's own 2.5 x 3.5 card, so the widget keeps that
+/// ratio and never stretches a face to fill a screen.
+abstract final class CardMetrics {
+  /// The card's width on a phone.
+  static const width = 220.0;
+
+  /// The print ratio of the pack: 2.5 inches wide, 3.5 tall.
+  static const aspectRatio = 2.5 / 3.5;
+
+  /// The card's corners. The art carries its own gold edge; the clip keeps the
+  /// image inside the same radius as the card it sits on.
+  static const radius = Radii.card;
+}
+
 /// Minimum touch target required by `avalon-ui-system`.
 const double kMinTapTarget = 48;
 

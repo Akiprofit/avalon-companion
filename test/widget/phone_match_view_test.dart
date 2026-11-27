@@ -118,13 +118,22 @@ void main() {
 
     expect(find.byKey(const Key('phone_character_name')), findsOneWidget);
     expect(
-      tester
-          .widget<Text>(find.byKey(const Key('phone_character_name')))
-          .data,
+      tester.widget<Text>(find.byKey(const Key('phone_character_name'))).data,
       'Merlin',
     );
     expect(find.textContaining('Bo and Cy'), findsOneWidget);
 
+    // The pack's own art, by label. The phone holds one label and nothing else.
+    final art = tester.widget<Image>(
+      find.byKey(const Key('phone_character_art')),
+    );
+    expect(
+      (art.image as AssetImage).assetName,
+      'assets/images/cards/merlin.webp',
+    );
+
+    await tester.ensureVisible(find.byKey(const Key('phone_confirm_card')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('phone_confirm_card')));
     expect(confirmed, isTrue);
   });
@@ -154,9 +163,8 @@ void main() {
       onPropose: (team) => proposed = team,
     );
 
-    PrimaryButton button() => tester.widget<PrimaryButton>(
-      find.byKey(const Key('phone_propose')),
-    );
+    PrimaryButton button() =>
+        tester.widget<PrimaryButton>(find.byKey(const Key('phone_propose')));
     Finder choice(String name) => find.descendant(
       of: find.byKey(const Key('phone_team_picker')),
       matching: find.text(name),
@@ -189,7 +197,9 @@ void main() {
     expect(find.text('Bo is choosing the team.'), findsOneWidget);
   });
 
-  testWidgets('the vote is one tap and reports how many are in', (tester) async {
+  testWidgets('the vote is one tap and reports how many are in', (
+    tester,
+  ) async {
     bool? voted;
     await pumpView(
       tester,
@@ -249,7 +259,11 @@ void main() {
     await pumpView(
       tester,
       snapshot: game(phase: TablePhase.assassination),
-      hand: const SeatHand(character: 'Assassin', good: false, mayAssassinate: true),
+      hand: const SeatHand(
+        character: 'Assassin',
+        good: false,
+        mayAssassinate: true,
+      ),
       onAssassinate: (seat) => named = seat,
     );
 
@@ -275,11 +289,7 @@ void main() {
   ) async {
     await pumpView(
       tester,
-      snapshot: game(
-        phase: TablePhase.teamVoting,
-        team: [1, 2],
-        votesIn: 3,
-      ),
+      snapshot: game(phase: TablePhase.teamVoting, team: [1, 2], votesIn: 3),
       hand: const SeatHand(character: 'Loyal Servant', good: true),
     );
 
@@ -318,5 +328,3 @@ void main() {
     expect(find.text('The quest is underway'), findsOneWidget);
   });
 }
-
-

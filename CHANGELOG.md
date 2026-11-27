@@ -33,6 +33,11 @@ development phase, in the order the plan defines them.
   match. It is never written to disk, a log, a history row or a public frame; the board shows only
   "Cards out" and how many players have seen their card. The privacy test now proves that
   `role_deal.dart` is the only file in `lib/` that can hold that map.
+- **The card in your hand.** The private reveal is the print pack's own card art — Merlin, Percival,
+  the Servant, the Assassin and the rest — turned face up with a short fade as the phone receives
+  it. The images are re-encoded to WebP at the pack's 750 × 1050, so the whole deck costs 736 KB
+  instead of 16 MB of PNG. A unit test holds the art to the engine: every character that can be
+  dealt has its own file.
 - **Votes and cards stay secret.** Votes are revealed together once the last one is in, and a
   mission card is seen only by the seat that played it. A Good player's tampered fail is recorded as
   a success rather than dropped, so a quest cannot stall on a card the rules forbid.
@@ -45,11 +50,12 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 577 tests pass (49 new) |
+| `flutter test` | 581 tests pass (53 new) |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |
 | The start | Gated at five seated players, and a match starts only once |
+| Card art | Every dealable character has its own file; 736 KB of WebP, not 16 MB of PNG |
 | Board address | Follows a changed Wi-Fi address; keeps the last one when the network drops |
 | Cellular links | Never advertised as the board's address |
 

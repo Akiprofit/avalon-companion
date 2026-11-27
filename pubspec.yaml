@@ -49,6 +49,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/cards/
     # Flutter asset folders are not recursive: each language folder is listed.
     - assets/audio/narration/Dahlia voices/en/
     - assets/audio/narration/Dahlia voices/fil/

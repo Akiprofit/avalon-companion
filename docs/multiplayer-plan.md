@@ -76,7 +76,7 @@ The engine's phases are reused. The bridge maps them to the wire:
 | Engine | Wire | Tablet | Phone |
 | --- | --- | --- | --- |
 | `preparation` | `setup` | setup, distribute | "Waiting for the host" |
-| — | `dealing` | — | character card, hold to reveal, confirm |
+| — | `dealing` | — | character card art, reveal, confirm |
 | `night` | `narration` | narration player | narration line, then wait |
 | `lordSelection` | `kingSelection` | wheel | "The wheel is turning" |
 | `dayDiscussion` | `day` | discussion timer | who is King, quest number |

@@ -6,6 +6,7 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/medieval_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../model/character_art.dart';
 import '../model/seat.dart';
 import '../model/seat_hand.dart';
 import 'seat_names.dart';
@@ -45,6 +46,8 @@ class PhoneCharacterCard extends StatelessWidget {
             style: AppText.caption.copyWith(letterSpacing: 4),
             textAlign: TextAlign.center,
           ),
+          const SizedBox(height: Space.sm),
+          _CardArt(character: character),
           const SizedBox(height: Space.sm),
           Text(
             character,
@@ -92,5 +95,48 @@ class PhoneCharacterCard extends StatelessWidget {
       return 'You walk alone. No one is revealed to you.';
     }
     return 'You know ${seatNames(seats, known)}.';
+  }
+}
+
+/// The card itself, turned face up as the phone receives it.
+///
+/// A single tween, not a controller: the reveal settles on its own, so a test
+/// that pumps once still sees the finished card and nothing is left running.
+class _CardArt extends StatelessWidget {
+  const _CardArt({required this.character});
+
+  final String character;
+
+  @override
+  Widget build(BuildContext context) {
+    final art = cardArtFor(character);
+    if (art == null) return const SizedBox.shrink();
+
+    return Center(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Motion.dramatic,
+        curve: Curves.easeOutCubic,
+        builder: (context, t, child) => Opacity(
+          opacity: t,
+          child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(CardMetrics.radius),
+          child: SizedBox(
+            width: CardMetrics.width,
+            child: AspectRatio(
+              aspectRatio: CardMetrics.aspectRatio,
+              child: Image.asset(
+                art,
+                key: const Key('phone_character_art'),
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
