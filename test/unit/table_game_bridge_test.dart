@@ -261,6 +261,53 @@ void main() {
     );
   });
 
+  test(
+    'a phone that drops and rejoins gets the table and its card back',
+    () async {
+      startMatch();
+      final phones = await seatPhones(5);
+      bridge.distribute();
+      await settle();
+
+      const seat = 3;
+      final phone = phones[seat - 1];
+      final token =
+          (lastOfType(phone.phone, WelcomeMessage) as WelcomeMessage).token;
+      final character = bridge.deal!.roleFor(seat)!.label;
+
+      // The phone vanishes the way a locked screen or a dead tunnel does.
+      await phone.phone.vanish();
+      await settle();
+      expect(
+        room.state.seats.firstWhere((s) => s.number == seat).connected,
+        isFalse,
+      );
+
+      // It comes back on a fresh socket with the seat's token.
+      final rejoined = FakeSocketPair();
+      room.attach(rejoined.host);
+      rejoined.phone.send(
+        HelloMessage(code: 'ABC234', name: 'P$seat', token: token).encode(),
+      );
+      await settle();
+
+      final welcome =
+          lastOfType(rejoined.phone, WelcomeMessage) as WelcomeMessage;
+      expect(welcome.seat, seat);
+      expect(welcome.game?.phase, TablePhase.dealing);
+      expect(welcome.game?.playerCount, 5);
+
+      final hand =
+          (lastOfType(rejoined.phone, HandMessage) as HandMessage).hand;
+      expect(
+        hand.character,
+        character,
+        reason: 'the same card, not a new deal',
+      );
+      expect(hand.mustConfirm, isTrue);
+    },
+  );
+
   test('a King proposes, the table votes, and the quest is resolved', () async {
     startMatch();
     final phones = await seatPhones(5);
