@@ -298,6 +298,33 @@ void main() {
     expect(seen.last.seats.single.name, 'Ana');
   });
 
+  test('a new Wi-Fi address moves the printed address and the QR with it', () async {
+    final seen = <RoomState>[];
+    final subscription = room.states.listen(seen.add);
+    addTearDown(subscription.cancel);
+
+    room.updateAddress('192.168.1.10');
+    await settle();
+
+    expect(room.state.address, '192.168.1.10');
+    expect(seen.single.address, '192.168.1.10');
+    expect(seen.single.code, room.code, reason: 'the room itself is unchanged');
+  });
+
+  test('the same address, or no address, publishes nothing', () async {
+    final seen = <RoomState>[];
+    final subscription = room.states.listen(seen.add);
+    addTearDown(subscription.cancel);
+
+    room.updateAddress('192.168.43.1');
+    room.updateAddress(null);
+    room.updateAddress('   ');
+    await settle();
+
+    expect(seen, isEmpty);
+    expect(room.state.address, '192.168.43.1');
+  });
+
   test('closing the room says goodbye to every phone', () async {
     final ana = await seatPhone('Ana');
     final bo = await seatPhone('Bo');

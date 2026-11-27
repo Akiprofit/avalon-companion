@@ -14,11 +14,13 @@ void main() {
   late FakeTableHostTransport transport;
   late FakeTableAnnouncer announcer;
   late int announcerStarts;
+  late TableAddressReader addressReader;
 
   ProviderContainer makeContainer({HostBindFailure? failure}) {
     transport = FakeTableHostTransport(failure: failure);
     announcer = FakeTableAnnouncer();
     announcerStarts = 0;
+    addressReader = () async => '192.168.43.1';
 
     final scope = ProviderContainer(
       overrides: [
@@ -28,6 +30,7 @@ void main() {
           return announcer;
         }),
         tableBoardNameProvider.overrideWithValue('Test board'),
+        tableAddressReaderProvider.overrideWithValue(() => addressReader()),
       ],
     );
     addTearDown(scope.dispose);
@@ -76,6 +79,41 @@ void main() {
 
     expect(room().code, code);
     expect(announcerStarts, 1);
+  });
+
+  test('a changed Wi-Fi address replaces the one the board prints', () async {
+    container = makeContainer();
+    await controller().start();
+    expect(room().address, '192.168.43.1');
+
+    addressReader = () async => '192.168.1.10';
+    await controller().refreshAddress();
+    await settle();
+
+    expect(room().address, '192.168.1.10');
+    expect(room().code, isNotEmpty, reason: 'the room keeps its code');
+  });
+
+  test('losing the network keeps the last address the table saw', () async {
+    container = makeContainer();
+    await controller().start();
+
+    addressReader = () async => null;
+    await controller().refreshAddress();
+    await settle();
+
+    expect(room().address, '192.168.43.1');
+  });
+
+  test('the address poll stops with the room', () async {
+    container = makeContainer();
+    await controller().start();
+
+    await controller().closeRoom();
+    addressReader = () async => '192.168.1.10';
+    await controller().refreshAddress();
+
+    expect(state(), isA<TableHostClosed>());
   });
 
   test('a phone that joins appears at the table, in join order', () async {

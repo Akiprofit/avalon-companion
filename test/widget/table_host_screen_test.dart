@@ -24,6 +24,7 @@ import '../support/fake_table_network.dart';
 void main() {
   late FakeTableHostTransport transport;
   late FakeTableAnnouncer announcer;
+  late TableAddressReader addressReader;
 
   GoRouter routerOf(WidgetTester tester) =>
       tester.widget<MaterialApp>(find.byType(MaterialApp)).routerConfig!
@@ -43,6 +44,7 @@ void main() {
 
     transport = FakeTableHostTransport();
     announcer = FakeTableAnnouncer();
+    addressReader = () async => '192.168.43.1';
 
     await tester.pumpWidget(
       ProviderScope(
@@ -50,6 +52,7 @@ void main() {
           tableHostTransportFactoryProvider.overrideWithValue(() => transport),
           tableAnnouncerFactoryProvider.overrideWithValue((_, _) => announcer),
           tableBoardNameProvider.overrideWithValue('Test board'),
+          tableAddressReaderProvider.overrideWithValue(() => addressReader()),
         ],
         child: const AvalonApp(),
       ),

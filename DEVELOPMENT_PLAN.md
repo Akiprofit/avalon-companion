@@ -1498,6 +1498,45 @@ can hold more than one voice without a second folder convention.
 | Device | `clip_playback_test.dart` passes on the Galaxy A36 (SM-A366B): the English and Filipino lines decode from `Dahlia%20voices` in the APK |
 | Release APK | Signed **1.7.1+25** built (64.0 MB), zipaligned, verified with the release key and installed over 1.7.0 on the Galaxy A36; SHA-256 `d22b36cc…74b6b57` |
 
+## One app again — unreleased
+
+The split did not last a day in practice. A board that is a separate app means
+two APKs to install, two releases to sign, and two copies of a protocol that
+must not drift. The host screens never stopped working or being tested, so they
+came back to the front: **one APK, one app**, with the device role chosen in
+Settings (`solo`, `board`, `player`). Virtual Avalon is archived at
+`C:\Virtual Avalon`; it keeps the hardware runs and nothing is built from it.
+
+The two findings from the split's hardware day are in the host code now, with
+tests rather than a note:
+
+- **The address follows the phone.** A room binds `0.0.0.0`, so a new Wi-Fi
+  address keeps working; only the printed address and the QR go stale. The board
+  re-reads its own address every ten seconds while a room is open and republishes
+  when it changes. On a real A36 the address moved `.10` → `.3` mid-room and the
+  code and seat count were untouched.
+- **Cellular is never advertised.** `rmnet*`, `ccmni*` and `pdp*` addresses sit
+  behind the carrier's NAT, so a board with Wi-Fi off keeps the last Wi-Fi
+  address rather than printing one nobody can reach.
+
+The quest board was rebuilt in the same pass. Five emblems on one gold path
+replace the row of progress bars: blue and gold for a quest held, red for one
+lost, a banner and a halo on the quest under way, and a lock on every quest not
+yet reached. Each resolved quest keeps its team, names and seats — public state
+only, the same memory the table has. Three quests one way end the board with
+GOOD WINS or EVIL WINS and one burst of sparks, skipped under reduced motion.
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 528 tests pass (17 new) |
+| Team sizes | The rulebook table is pinned for 5–10 players, every quest |
+| Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
+| Board states | Four emblem states, a proposed team and both endings covered by widget tests |
+| Address | A changed Wi-Fi address moves the printed address and the QR; a lost network keeps the last one |
+| Cellular | `rmnet*`, `ccmni*`, `pdp*` are never picked as the board's address |
+| Privacy | The board, its emblems and its result line read no character, role or allegiance |
+
 ## At the table - 1.11.0
 
 Phase 1 of the Table Mode proposal in **`docs/table-mode.md`**, and only Phase 1:
@@ -1510,17 +1549,19 @@ lowest free seat. The board lists who is at the table and whether they are still
 connected. A phone that loses Wi-Fi comes back to its own seat, with its name,
 when the network returns; a phone that leaves gives the seat up at once.
 
-Two apps, one protocol. Phase 1 forced that decision: a host has to work on a
-phone as well as a tablet, and the solo app carries a database, voice packs and
-settings that a board has no use for. The board is now its own small app,
-**Virtual Avalon** (`com.virtualavalon.app`), and this app keeps the player side.
-Its own host screens still work and are still tested, but they are superseded
-and are scheduled for removal once the split has been used on real hardware.
+Two apps, one protocol — **reversed the next day** (see "One app again" above).
+Phase 1 forced that decision: a host has to work on a phone as well as a tablet,
+and the solo app carries a database, voice packs and settings that a board has
+no use for. The board was extracted as **Virtual Avalon**
+(`com.virtualavalon.app`), and this app kept the player side. Its own host
+screens still worked and were still tested, so the extraction was undone rather
+than completed: the board is a device role in this app, and Virtual Avalon is
+archived.
 
 | Decision | Choice |
 | --- | --- |
-| Platform | **Android only**: two APKs, no iOS build, no web client, no store |
-| Player client | This app, in player mode. The board is `Virtual Avalon` |
+| Platform | **Android only**: one APK, no iOS build, no web client, no store |
+| Player client | This app, in player mode. The board is the same app in board mode |
 | Publishing | GitHub releases only |
 | Host device | A phone or a tablet. Desktop boards are out of scope |
 | Seats | Join order, no accounts |

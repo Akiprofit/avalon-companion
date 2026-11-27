@@ -17,7 +17,7 @@ import 'table_session.dart';
 class TableRoom {
   TableRoom({
     required String code,
-    required this.address,
+    required this._address,
     required this.port,
     required this.boardName,
     this.capacity = TableProtocol.capacity,
@@ -25,8 +25,11 @@ class TableRoom {
     DateTime Function()? clock,
   }) : _session = TableSession(code: code, capacity: capacity, random: random),
        _clock = clock ?? DateTime.now;
+  /// The address phones should use. Not final: see [updateAddress].
+  String _address;
 
-  final String address;
+  String get address => _address;
+
   final int port;
   final String boardName;
   final int capacity;
@@ -52,6 +55,25 @@ class TableRoom {
   Stream<RoomState> get states => _states.stream;
 
   int get seatedCount => _session.seats.length;
+
+  /// Replaces the address the board prints, if the phone's own has changed.
+  ///
+  /// A room binds on `0.0.0.0`, so a new Wi-Fi address keeps working; only the
+  /// address the table was told about goes stale. Publishing the new one moves
+  /// the QR and the printed line with it, and nothing else about the room
+  /// changes. The same address publishes nothing, so a poll every few seconds
+  /// does not churn the screen.
+  ///
+  /// A null or empty address is ignored: when the phone has no reachable
+  /// network there is nothing better to print, and blanking the line would tell
+  /// the table less than the last address it saw.
+  void updateAddress(String? next) {
+    if (_closed || next == null) return;
+    final trimmed = next.trim();
+    if (trimmed.isEmpty || trimmed == _address) return;
+    _address = trimmed;
+    _publish();
+  }
 
   /// Takes a newly accepted socket. Frames are handled as they arrive.
   void attach(TableConnection connection) {

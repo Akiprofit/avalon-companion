@@ -3,7 +3,15 @@
 All notable changes to Avalon Companion are recorded here. One entry per completed
 development phase, in the order the plan defines them.
 
-## [Unreleased] — The quest board
+## [Unreleased] — One app, and a quest board
+
+### Changed
+
+- **The board is back in the companion.** Virtual Avalon is archived; one APK hosts, narrates and
+  plays, with the device role chosen in Settings. Two hardware findings from the split are now in
+  the host code and pinned by tests: the board re-reads its Wi-Fi address every ten seconds while a
+  room is open (the code, the printed address and the QR follow it), and it never advertises a
+  cellular interface (`rmnet*`, `ccmni*`, `pdp*`), whose addresses sit behind the carrier's NAT.
 
 ### Added
 
@@ -23,9 +31,11 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 520 tests pass (9 new) |
+| `flutter test` | 528 tests pass (17 new) |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
+| Board address | Follows a changed Wi-Fi address; keeps the last one when the network drops |
+| Cellular links | Never advertised as the board's address |
 
 ## [1.11.0] — At the table (2026-11-26)
 

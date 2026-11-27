@@ -81,6 +81,11 @@ class TableHostController extends Notifier<TableHostState> {
   StreamSubscription<TableConnection>? _connectionSub;
   StreamSubscription<RoomState>? _stateSub;
   Timer? _sweepTimer;
+  Timer? _addressTimer;
+
+  /// How often the board re-reads its own Wi-Fi address. Slow on purpose: a
+  /// DHCP change is rare, and the screen does not need to flicker for it.
+  static const Duration addressCheckInterval = Duration(seconds: 10);
 
   @override
   TableHostState build() {
@@ -127,6 +132,10 @@ class TableHostController extends Notifier<TableHostState> {
       const Duration(seconds: 5),
       (_) => room.sweep(),
     );
+    _addressTimer = Timer.periodic(
+      addressCheckInterval,
+      (_) => unawaited(refreshAddress()),
+    );
 
     final announcer = ref.read(tableAnnouncerFactoryProvider)(
       TableAnnouncement(
@@ -148,6 +157,19 @@ class TableHostController extends Notifier<TableHostState> {
     state = TableHostRunning(room.state);
   }
 
+  /// Re-reads the board's Wi-Fi address and publishes it if it moved.
+  ///
+  /// Called on a timer while the room is open, and directly by the tests. The
+  /// socket is bound to `0.0.0.0`, so the room keeps serving either way; what
+  /// goes stale without this is the address in the QR and on the screen, which
+  /// is exactly what the next phone types.
+  Future<void> refreshAddress() async {
+    final room = _room;
+    if (room == null) return;
+    final read = ref.read(tableAddressReaderProvider);
+    room.updateAddress(await read());
+  }
+
   /// Releases a seat from the board, e.g. a phone that is not coming back.
   void releaseSeat(int seat) {
     final room = _room;
@@ -164,6 +186,9 @@ class TableHostController extends Notifier<TableHostState> {
   Future<void> _teardown() async {
     _sweepTimer?.cancel();
     _sweepTimer = null;
+
+    _addressTimer?.cancel();
+    _addressTimer = null;
 
     // Cancelling takes effect immediately; the returned future only reports
     // when the stream has finished tidying up. Nothing below depends on that

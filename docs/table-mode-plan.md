@@ -323,13 +323,15 @@ phone never promises a character. The one sentence the README must carry:
 
 ## 6. File-by-file change list
 
-> **Superseded in part (2026-11-26):** the board moved to its own app,
-> Virtual Avalon. The host files listed below (`table_host_server`,
-> `table_announcer`, `table_room`, `table_session`, the board screen and the
-> lobby widgets) were extracted into that repository and are documented there
-> in `docs/board-app.md`. The protocol, model and IO files are shared verbatim.
-> The companion's copies remain until the phone flow is verified on hardware,
-> then they are removed so the solo app carries no board code.
+> **One app again (2026-11-27):** the board briefly lived in its own app,
+> Virtual Avalon. It is back here. The companion hosts, narrates and plays —
+> `table_host_server`, `table_announcer`, `table_room`, `table_session`, the
+> board screen and the lobby widgets are all in this repository again, and
+> Virtual Avalon is archived. The split's hardware findings were ported rather
+> than copied: the board re-reads its Wi-Fi address while a room is open
+> (`TableAddressReader`, ten-second poll) and never advertises a cellular
+> interface (`rmnet*`, `ccmni*`, `pdp*`). The file list below is accurate again;
+> nothing here is superseded.
 
 ### New - pure Dart, no Flutter import (so a PC probe can drive them)
 
@@ -511,12 +513,12 @@ pending a cable.
 
 ### Setup
 
-Two APKs, two apps: the board is Virtual Avalon, the phone is Avalon Companion.
+One APK, one app: the companion is the board on a tablet and the player on a
+phone, chosen once in Settings and changeable there.
 
 ```powershell
 $ADB = "C:\Users\Marc\AppData\Local\Android\Sdk\platform-tools\adb.exe"
 & $ADB devices
-& $ADB install -r "C:\Virtual Avalon\build\app\outputs\flutter-apk\app-release.apk"
 & $ADB install -r build\app\outputs\flutter-apk\app-release.apk
 ```
 
@@ -715,14 +717,13 @@ Only after §7 and §8 pass:
 | 3 | Hotspot or venue router? | **Either; the venue router preferred, the tablet hotspot as the fallback** | §2 stands: bind `anyIPv4`, report the served address. The device checklist covers a router first, then the hotspot. |
 | 4 | How many phones must Phase 1 hold? | **Cap 14, verified with 8** | `kTableCapacity = 14`; the stop condition is measured with 8 clients, and the release notes claim only the tested number. |
 | 5 | Commit the docs now? | **Commit `docs/table-mode.md` and this plan; hold the DEVELOPMENT_PLAN chapter until the build is real** | One `docs:` commit. `DEVELOPMENT_PLAN.md` stays modified and uncommitted until the Phase 1 build exists. |
-| 6 | One app with a device role, or two apps? | **Two apps** (answered after the plan was written): the board is Virtual Avalon, its own project and repository | The board screens, the host controller and the lobby move to the new app; the companion keeps the player side. The protocol, room rules, seat projection and tests are shared unchanged. See the decision update at the top of `docs/table-mode.md`. |
+| 6 | One app with a device role, or two apps? | **One app** (reversed 2026-11-27). The split into two apps was tried and retired: the board screens are back in this repository | The board is a device role, not a second app. `Tablet Mode` and `Join a Game` are both here, the host controller and lobby are here, and the protocol, room rules and seat projection never moved. Virtual Avalon is archived. |
 
 Nothing in these answers moves a file, a route, a message or a test in §6 and §7
-of the companion. Answer 6 is the exception by design: it moves the board out of
-this repository, so §6's board files and §7's board widget tests now live in
-`C:\Virtual Avalon` (documented in that repo's `docs/board-app.md`), and the
-companion's Phase 1 scope is the phone: join by code or QR, take a seat,
-reconnect.
+of the companion. Answer 6 is now the same answer the plan was written with: one
+app, one APK, a role chosen in Settings. The board's hardware findings from the
+split are kept as tests (`local_address_test`, the address-poll tests in
+`table_host_controller_test`, and the room's address-update tests).
 
 ---
 
