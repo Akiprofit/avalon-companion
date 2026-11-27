@@ -47,6 +47,18 @@ abstract final class AppColors {
   /// rather than a flat block.
   static const dangerDeep = Color(0xFF8F3636);
 
+  /// Quest success: the blue field of a won quest's emblem, and the gold rim
+  /// that lights it. Blue and gold together are the "held" pair on the board.
+  static const questSuccess = Color(0xFF1E4A73);
+  static const questSuccessRim = Color(0xFF7FB2E5);
+
+  /// Quest failure: the deep red field of a lost quest's emblem, and its rim.
+  static const questFail = Color(0xFF571D22);
+  static const questFailRim = Color(0xFFD98282);
+
+  /// An unreached quest: the unlit field behind a locked emblem.
+  static const questLocked = Color(0xFF151D2A);
+
   /// Hairline drawn on the top edge of a raised surface: a button, a card rim.
   static const hairline = Color(0x38F1F0EB);
 

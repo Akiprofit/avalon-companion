@@ -3,72 +3,85 @@ import 'package:material_ui/material_ui.dart';
 import '../../game_engine/models/quest_slot.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_metrics.dart';
-import '../theme/app_text.dart';
+import 'quest_emblem.dart';
 
-/// Five quest markers — success/fail/current/pending, icon + colour, never colour alone.
+/// The five quests as one board: emblems joined by a gold path.
+///
+/// The path is not decoration — it is the progression. A segment lights gold
+/// once the quest on its left has been played, so the eye can follow the match
+/// from Quest I to Quest V without reading a single word.
 class QuestTracker extends StatelessWidget {
   const QuestTracker({
     super.key,
     required this.slots,
-    this.currentIndex,
+    this.teamSizes = const [],
+    this.failsRequired = const [],
   });
 
-  /// Always five entries, quest 1 to 5.
+  /// Always five entries, Quest I to V.
   final List<QuestSlot> slots;
-  final int? currentIndex;
+
+  /// Players each quest needs, in the same order. Empty hides the counts.
+  final List<int> teamSizes;
+
+  /// Fail cards each quest needs, in the same order.
+  final List<int> failsRequired;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < slots.length; i++) ...[
-          if (i > 0) const SizedBox(width: Space.xs),
-          Expanded(child: _QuestCell(number: i + 1, slot: slots[i])),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < QuestMetrics.narrowWidth;
+        final size = narrow
+            ? QuestMetrics.emblemNarrow
+            : QuestMetrics.emblem;
+        final lineTop = size / 2 - QuestMetrics.pathThickness / 2;
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < slots.length; i++) ...[
+              if (i > 0)
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: lineTop),
+                    child: _PathSegment(lit: slots[i - 1] != QuestSlot.pending),
+                  ),
+                ),
+              QuestEmblem(
+                number: i + 1,
+                slot: slots[i],
+                teamSize: i < teamSizes.length ? teamSizes[i] : 0,
+                failsRequired: i < failsRequired.length
+                    ? failsRequired[i]
+                    : 1,
+                size: size,
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
 
-class _QuestCell extends StatelessWidget {
-  const _QuestCell({required this.number, required this.slot});
+/// The rule between two emblems. It is gold once the quest on its left has
+/// been played, and the divider colour until then.
+class _PathSegment extends StatelessWidget {
+  const _PathSegment({required this.lit});
 
-  final int number;
-  final QuestSlot slot;
+  final bool lit;
 
   @override
   Widget build(BuildContext context) {
-    final (color, icon, label) = switch (slot) {
-      QuestSlot.success => (AppColors.success, Icons.check_rounded, 'won'),
-      QuestSlot.fail => (AppColors.danger, Icons.close_rounded, 'lost'),
-      QuestSlot.current => (AppColors.gold, Icons.local_fire_department_outlined, 'current'),
-      QuestSlot.pending => (AppColors.mutedText, Icons.remove_rounded, 'pending'),
-    };
-
-    return Semantics(
-      label: 'Quest $number, $label',
-      child: Container(
-        height: 58,
-        decoration: BoxDecoration(
-          color: slot == QuestSlot.current
-              ? AppColors.surfaceRaised
-              : AppColors.surface,
-          borderRadius: BorderRadius.circular(Radii.chip),
-          border: Border.all(
-            color: slot == QuestSlot.current ? AppColors.gold : AppColors.divider,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(height: Space.xxs),
-            Text(
-              '$number',
-              style: AppText.numeral.copyWith(fontSize: 14, color: color),
-            ),
-          ],
-        ),
+    return AnimatedContainer(
+      duration: MediaQuery.of(context).disableAnimations
+          ? Duration.zero
+          : Motion.transition,
+      height: QuestMetrics.pathThickness,
+      decoration: BoxDecoration(
+        color: lit ? AppColors.mutedGold : AppColors.divider,
+        borderRadius: BorderRadius.circular(QuestMetrics.pathThickness / 2),
       ),
     );
   }

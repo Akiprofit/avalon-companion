@@ -3,6 +3,30 @@
 All notable changes to Avalon Companion are recorded here. One entry per completed
 development phase, in the order the plan defines them.
 
+## [Unreleased] — The quest board
+
+### Added
+
+- **A quest board, not a progress bar.** Five emblems on one gold path: blue and gold for a quest
+  the table held, red for one it lost, a banner and a halo on the quest under way, and a lock on
+  every quest not yet reached. The rulebook team size sits under each emblem, and Quest IV at seven
+  or more players says so: **Fails req: 2**.
+- **Played quests stay on the board.** Each resolved quest keeps its team — names and seats — so
+  "who went on Quest II?" is answered from the board itself. Public state only: no character, role
+  or allegiance is stored or shown.
+- **A result line.** Three quests one way end the board with GOOD WINS or EVIL WINS, the score, and
+  a single burst of sparks. The burst runs once, for under a second, and is skipped under reduced
+  motion.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 520 tests pass (9 new) |
+| Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
+| Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
+
 ## [1.11.0] — At the table (2026-11-26)
 
 ### Added

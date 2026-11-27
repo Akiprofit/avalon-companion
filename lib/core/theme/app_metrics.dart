@@ -26,6 +26,28 @@ abstract final class Motion {
   static const dramatic = Duration(milliseconds: 520);
 }
 
+/// The quest board's own sizes.
+///
+/// Five emblems and the path between them share one phone-width row, so the
+/// emblem is sized to fit the narrowest screen the app supports and grows only
+/// when the board has room to spare.
+abstract final class QuestMetrics {
+  /// The diameter of one emblem on a normal phone.
+  static const emblem = 56.0;
+
+  /// The diameter below [narrowWidth], where five emblems must still fit.
+  static const emblemNarrow = 46.0;
+
+  /// The width below which the tracker uses [emblemNarrow].
+  static const narrowWidth = 380.0;
+
+  /// The gold rule that joins one emblem to the next.
+  static const pathThickness = 2.0;
+
+  /// Height of the final-result banner.
+  static const banner = 52.0;
+}
+
 /// Minimum touch target required by `avalon-ui-system`.
 const double kMinTapTarget = 48;
 

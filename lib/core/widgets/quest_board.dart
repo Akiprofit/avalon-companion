@@ -1,16 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../game_engine/models/game_state.dart';
+import '../../game_engine/models/phase.dart';
+import '../../game_engine/rules/avalon_tables.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_metrics.dart';
 import '../theme/app_text.dart';
+import 'quest_burst.dart';
+import 'quest_numeral.dart';
 import 'quest_tracker.dart';
 
-/// The board as it was played: the five quest markers, and under them the team
-/// that went on each resolved quest.
+/// The quest board: five emblems on one path, and under them the quests the
+/// table has already played.
 ///
-/// This is public state only. The table saw every one of these teams when it
-/// approved them, so reading them back says nothing about who holds which
+/// This is public state only. The table saw each approved team and each result
+/// as it happened, so reading them back says nothing about who holds which
 /// loyalty card — it is exactly the memory the table is allowed to have.
 class QuestBoard extends StatelessWidget {
   const QuestBoard({super.key, required this.game});
@@ -19,11 +23,41 @@ class QuestBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sizes = AvalonTables.questSizes(game.playerCount);
+    final fails = [
+      for (var quest = 1; quest <= AvalonTables.questCount; quest++)
+        AvalonTables.failsRequired(game.playerCount, quest),
+    ];
+    final needsTwoFails = fails.any((count) => count > 1);
     final runs = game.questLog;
+    final proposed = game.currentTeam;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        QuestTracker(slots: game.questSlots),
+        QuestTracker(
+          slots: game.questSlots,
+          teamSizes: sizes,
+          failsRequired: fails,
+        ),
+        if (needsTwoFails) ...[
+          const SizedBox(height: Space.xs),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              'Fails req: 2',
+              key: const Key('quest_fails_required'),
+              style: AppText.caption.copyWith(
+                color: AppColors.mutedGold,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+        ],
+        if (proposed.isNotEmpty) ...[
+          const SizedBox(height: Space.sm),
+          _ProposedTeam(game: game),
+        ],
         if (runs.isEmpty) ...[
           const SizedBox(height: Space.sm),
           Text(
@@ -38,7 +72,44 @@ class QuestBoard extends StatelessWidget {
             _QuestRunRow(run: runs[i], game: game),
           ],
         ],
+        if (game.phase.isVictory) ...[
+          const SizedBox(height: Space.md),
+          _ResultBanner(game: game),
+        ],
       ],
+    );
+  }
+}
+
+/// The team the table is voting on, named while the vote is open.
+class _ProposedTeam extends StatelessWidget {
+  const _ProposedTeam({required this.game});
+
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final names = [
+      for (final seat in game.currentTeam)
+        game.playerAtSeat(seat)?.name ?? 'Seat $seat',
+    ];
+    return Semantics(
+      label: 'Proposed team: ${names.join(', ')}',
+      child: ExcludeSemantics(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.groups_2_outlined, size: 16, color: AppColors.gold),
+            const SizedBox(width: Space.xs),
+            Expanded(
+              child: Text(
+                'Proposed: ${names.join(', ')}',
+                style: AppText.bodyStrong.copyWith(fontSize: 13.5),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -53,8 +124,8 @@ class _QuestRunRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, icon, outcome) = run.succeeded
-        ? (AppColors.success, Icons.check_rounded, 'won')
-        : (AppColors.danger, Icons.close_rounded, 'lost');
+        ? (AppColors.questSuccessRim, Icons.check_rounded, 'won')
+        : (AppColors.questFailRim, Icons.close_rounded, 'lost');
 
     final names = [
       for (final seat in run.seats)
@@ -63,7 +134,7 @@ class _QuestRunRow extends StatelessWidget {
 
     return Semantics(
       label:
-          'Quest ${run.questNumber}, $outcome'
+          'Quest ${questNumeral(run.questNumber)}, $outcome'
           '${names.isEmpty ? ', team not recorded' : ', taken by ${names.join(', ')}'}',
       child: ExcludeSemantics(
         child: Row(
@@ -79,8 +150,8 @@ class _QuestRunRow extends StatelessWidget {
                 border: Border.all(color: color.withValues(alpha: 0.5)),
               ),
               child: Text(
-                '${run.questNumber}',
-                style: AppText.numeral.copyWith(fontSize: 16, color: color),
+                questNumeral(run.questNumber),
+                style: AppText.numeral.copyWith(fontSize: 14, color: color),
               ),
             ),
             const SizedBox(width: Space.sm),
@@ -116,6 +187,69 @@ class _QuestRunRow extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The line that ends the board once three quests have gone one way.
+class _ResultBanner extends StatelessWidget {
+  const _ResultBanner({required this.game});
+
+  final GameState game;
+
+  @override
+  Widget build(BuildContext context) {
+    final good = game.phase == Phase.goodVictory;
+    final tone = good ? AppColors.gold : AppColors.questFailRim;
+    final score = 'Good ${game.questSuccesses} — Evil ${game.questFailures}';
+
+    return Semantics(
+      label: '${good ? 'Good' : 'Evil'} wins. $score.',
+      child: ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.card),
+          child: SizedBox(
+            height: QuestMetrics.banner,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(child: QuestBurst(color: tone)),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.backgroundSecondary,
+                    border: Border.all(color: tone.withValues(alpha: 0.6)),
+                    borderRadius: BorderRadius.circular(Radii.card),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.md,
+                    vertical: Space.xs,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          good ? Icons.workspace_premium : Icons.gavel,
+                          size: 18,
+                          color: tone,
+                        ),
+                        const SizedBox(width: Space.xs),
+                        Text(
+                          good ? 'GOOD WINS' : 'EVIL WINS',
+                          style: AppText.sectionTitle.copyWith(color: tone),
+                        ),
+                        const SizedBox(width: Space.sm),
+                        Text(score, style: AppText.caption),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
