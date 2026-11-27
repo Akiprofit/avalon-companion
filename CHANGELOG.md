@@ -44,17 +44,23 @@ development phase, in the order the plan defines them.
 - **Five rejections end the match.** The rejection count rides on the public snapshot, resets on an
   approval, and hands Evil the win at five. Team sizes and Quest IV's two fails come from the
   rulebook table for 5–10 players.
+- **The board drives the between-turn steps.** One button per press, labelled by the phase: begin
+  the night, end the night, draw the first King, choose the team. The night waits for every card to
+  be seen, and a phase the phones own shows their count instead of a button, so the MC cannot press
+  through a turn the table is playing. The first King's draw spins the seated names on the board
+  before the engine picks, so the animation can never disagree with the match.
 
 ### Verified
 
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 581 tests pass (53 new) |
+| `flutter test` | 584 tests pass (56 new) |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |
 | The start | Gated at five seated players, and a match starts only once |
+| The next step | The night waits for every card; the King is drawn from the seated seats; the board cannot skip into a phone's turn |
 | Card art | Every dealable character has its own file; 736 KB of WebP, not 16 MB of PNG |
 | Board address | Follows a changed Wi-Fi address; keeps the last one when the network drops |
 | Cellular links | Never advertised as the board's address |

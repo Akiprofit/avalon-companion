@@ -389,4 +389,81 @@ void main() {
 
     await unmount(tester);
   });
+
+  testWidgets('the board takes the table from the cards to the first round', (
+    tester,
+  ) async {
+    await pumpBoard(tester);
+    final code = codeOnBoard(tester);
+
+    final phones = <FakeSocketPair>[];
+    for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
+      final pair = transport.accept();
+      pair.phone.send(HelloMessage(code: code, name: name).encode());
+      phones.add(pair);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapAdvance() async {
+      final button = find.byKey(const Key('table_advance'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.ensureVisible(
+      find.byKey(const Key('table_host_start_button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_start_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Start the match'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Deal the cards'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('table_advance')),
+      findsNothing,
+      reason: 'the night waits for every card to be seen',
+    );
+
+    for (final phone in phones) {
+      phone.phone.send(const ActionMessage.confirm().encode());
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Begin the night'), findsOneWidget);
+    await tapAdvance();
+    expect(find.text('End the night'), findsOneWidget);
+
+    await tapAdvance();
+    expect(find.text('Draw the first King'), findsOneWidget);
+
+    // The reel runs on the board, then the engine draws the King.
+    await tapAdvance();
+    expect(find.text('Choose the team'), findsOneWidget);
+
+    await tapAdvance();
+    expect(find.text('The King is choosing the team.'), findsOneWidget);
+    expect(find.byKey(const Key('table_advance')), findsNothing);
+
+    await unmount(tester);
+  });
 }

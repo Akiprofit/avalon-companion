@@ -25,6 +25,7 @@ import '../protocol/table_invite.dart';
 import '../widgets/join_qr.dart';
 import '../widgets/room_code_card.dart';
 import '../widgets/seat_row.dart';
+import '../widgets/table_match_controls.dart';
 import '../widgets/table_quest_strip.dart';
 
 /// Screen — the board. Opens one room and shows who is at the table.
@@ -75,6 +76,7 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
           onRelease: _releaseSeat,
           onStart: _startMatch,
           onDeal: _dealCards,
+          onAdvance: _advance,
         ),
         TableHostClosed() => _ClosedView(
           onHome: () => context.goNamed(RouteNames.home),
@@ -82,6 +84,12 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
       },
     );
   }
+
+  /// Moves the table through the step only the board can take.
+  ///
+  /// The button is shown by the phase; this stays a thin call so the board has
+  /// one entry point and cannot skip a step.
+  void _advance() => ref.read(tableHostControllerProvider.notifier).advance();
 
   Future<void> _closeRoom() async {
     final confirmed = await showConfirmation(
@@ -205,6 +213,7 @@ class _BoardView extends StatelessWidget {
     required this.onRelease,
     required this.onStart,
     required this.onDeal,
+    required this.onAdvance,
   });
 
   final RoomState room;
@@ -212,6 +221,7 @@ class _BoardView extends StatelessWidget {
   final ValueChanged<Seat> onRelease;
   final VoidCallback onStart;
   final VoidCallback onDeal;
+  final VoidCallback onAdvance;
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +240,7 @@ class _BoardView extends StatelessWidget {
           wide: wide,
           onStart: onStart,
           onDeal: onDeal,
+          onAdvance: onAdvance,
         );
         final right = _SeatsCard(
           room: room,
@@ -279,6 +290,7 @@ class _JoinColumn extends StatelessWidget {
     required this.wide,
     required this.onStart,
     required this.onDeal,
+    required this.onAdvance,
   });
 
   final RoomState room;
@@ -286,6 +298,7 @@ class _JoinColumn extends StatelessWidget {
   final bool wide;
   final VoidCallback onStart;
   final VoidCallback onDeal;
+  final VoidCallback onAdvance;
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +339,12 @@ class _JoinColumn extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: Space.lg),
-        _MatchCard(room: room, onStart: onStart, onDeal: onDeal),
+        _MatchCard(
+          room: room,
+          onStart: onStart,
+          onDeal: onDeal,
+          onAdvance: onAdvance,
+        ),
       ],
     );
   }
@@ -342,11 +360,13 @@ class _MatchCard extends StatelessWidget {
     required this.room,
     required this.onStart,
     required this.onDeal,
+    required this.onAdvance,
   });
 
   final RoomState room;
   final VoidCallback onStart;
   final VoidCallback onDeal;
+  final VoidCallback onAdvance;
 
   @override
   Widget build(BuildContext context) {
@@ -401,6 +421,14 @@ class _MatchCard extends StatelessWidget {
               'Each phone sees only its own card. Nothing is shown here.',
               style: AppText.caption,
               textAlign: TextAlign.center,
+            ),
+          ],
+          if (game.dealt) ...[
+            const SizedBox(height: Space.md),
+            TableMatchControls(
+              game: game,
+              seats: room.seats,
+              onAdvance: onAdvance,
             ),
           ],
         ],

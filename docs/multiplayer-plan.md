@@ -118,6 +118,10 @@ The host dashboard keeps every solo screen it has and adds a table strip:
 - **The vote** — "3 of 5 votes in", then the tally.
 - **The quest** — "2 of 3 cards in", then the result.
 - **The accusation** — the Assassin's pick, then the verdict.
+- **The next step** — one button whose label says what it does: begin the night,
+  end the night, draw the first King, choose the team. A phase the phones own
+  shows their count instead ("3 of 5 votes are in"), so the MC never presses
+  through a turn the table is playing.
 
 The tablet is also the narrator: narration controls stay exactly where they are.
 
@@ -140,6 +144,9 @@ no character name from the deal.
 
 ## 8. Deliberately not in this pass
 
+- **Narration playback on the board.** The night is a phase the MC closes with
+  one button, so the table can play a full match today; wiring the existing
+  narration player into the board is the next step.
 - **Lady of the Lake.** Optional in the rulebook and not in the engine yet. The
   wire has a `lady` action reserved; the control is not shown until the rule is
   implemented and tested.

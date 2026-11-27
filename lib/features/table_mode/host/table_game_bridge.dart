@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../game_engine/controllers/game_session_controller.dart';
+import '../../../game_engine/engine/game_engine.dart';
 import '../../../game_engine/models/character.dart';
 import '../../../game_engine/models/composition.dart';
 import '../../../game_engine/models/game_state.dart';
@@ -26,10 +28,15 @@ class TableGameBridge {
     this._room, {
     this.revealBeat = const Duration(milliseconds: 2200),
     Future<void> Function(Duration)? pause,
-  }) : _pause = pause ?? _delayed;
+    Random? random,
+  }) : _pause = pause ?? _delayed,
+       _random = random ?? Random.secure();
 
   final Ref _ref;
   final TableRoom _room;
+
+  /// The draw for the first King. Seeded in tests, secure at the table.
+  final Random _random;
 
   /// How long the vote tally stays up before the match moves on.
   final Duration revealBeat;
@@ -129,6 +136,47 @@ class TableGameBridge {
 
   /// The deal, for the host's own count display. Never sent as a map.
   RoleDeal? get deal => _deal;
+
+  /// Moves the table through the steps only the board can take.
+  ///
+  /// Phones drive their own turns; the board drives what sits between them: the
+  /// night, the first King's draw, and the start of every team round. One call
+  /// per press, so the board cannot skip a step and a phase the phones own is
+  /// left alone. False when the table is not waiting on the board.
+  bool advance() {
+    final game = _ref.read(gameSessionProvider);
+    if (_closed || game == null) return false;
+    final controller = _ref.read(gameSessionProvider.notifier);
+
+    switch (game.phase) {
+      case Phase.preparation:
+        // The night opens only once every card has been seen, so no phone is
+        // still looking at its card when the narration starts.
+        if (_deal == null || !_allConfirmed(game)) return false;
+        controller.startNight();
+        return true;
+      case Phase.night:
+        controller.endNight();
+        return true;
+      case Phase.lordSelection:
+        final seats = GameEngine.drawableLordSeats(game);
+        if (seats.isEmpty) return false;
+        controller.chooseLord(seats[_random.nextInt(seats.length)]);
+        return true;
+      case Phase.dayDiscussion:
+        controller.beginTeamSelection();
+        return true;
+      case Phase.setup ||
+          Phase.teamSelection ||
+          Phase.teamVoting ||
+          Phase.questResolution ||
+          Phase.assassination ||
+          Phase.goodVictory ||
+          Phase.evilVictory ||
+          Phase.paused:
+        return false;
+    }
+  }
 
   // -------------------------------------------------------------------------
   // Engine → phones

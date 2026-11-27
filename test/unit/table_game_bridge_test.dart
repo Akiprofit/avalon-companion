@@ -72,10 +72,12 @@ void main() {
   }
 
   void startMatch({int players = 5}) {
-    container.read(gameSessionProvider.notifier).start(
-      names: [for (var i = 1; i <= players; i++) 'P$i'],
-      composition: compositionFor(players),
-    );
+    container
+        .read(gameSessionProvider.notifier)
+        .start(
+          names: [for (var i = 1; i <= players; i++) 'P$i'],
+          composition: compositionFor(players),
+        );
   }
 
   GameState game() => container.read(gameSessionProvider)!;
@@ -85,9 +87,7 @@ void main() {
     for (var seat = 1; seat <= count; seat++) {
       final pair = FakeSocketPair();
       room.attach(pair.host);
-      pair.phone.send(
-        HelloMessage(code: 'ABC234', name: 'P$seat').encode(),
-      );
+      pair.phone.send(HelloMessage(code: 'ABC234', name: 'P$seat').encode());
       await settle();
       phones.add(pair);
     }
@@ -149,44 +149,48 @@ void main() {
     expect(room.game.confirmed, 0);
   });
 
-  test('distributing deals one hand per seat and puts every phone in dealing',
-      () async {
-    startMatch();
-    final phones = await seatPhones(5);
+  test(
+    'distributing deals one hand per seat and puts every phone in dealing',
+    () async {
+      startMatch();
+      final phones = await seatPhones(5);
 
-    expect(bridge.distribute(), isTrue);
-    await settle();
+      expect(bridge.distribute(), isTrue);
+      await settle();
 
-    expect(room.game.phase, TablePhase.dealing);
-    final characters = [
-      for (final phone in phones)
-        (lastOfType(phone.phone, HandMessage) as HandMessage).hand.character,
-    ];
-    expect(characters.whereType<String>(), hasLength(5));
-    expect(bridge.deal, isNotNull);
-  });
+      expect(room.game.phase, TablePhase.dealing);
+      final characters = [
+        for (final phone in phones)
+          (lastOfType(phone.phone, HandMessage) as HandMessage).hand.character,
+      ];
+      expect(characters.whereType<String>(), hasLength(5));
+      expect(bridge.deal, isNotNull);
+    },
+  );
 
-  test('the public snapshot never carries a role, even with a deal out',
-      () async {
-    startMatch();
-    await seatPhones(5);
-    bridge.distribute();
-    await settle();
+  test(
+    'the public snapshot never carries a role, even with a deal out',
+    () async {
+      startMatch();
+      await seatPhones(5);
+      bridge.distribute();
+      await settle();
 
-    final json = jsonEncode(room.game.toJson());
-    for (final forbidden in [
-      'Merlin',
-      'Percival',
-      'Morgana',
-      'Assassin',
-      'Oberon',
-      'Mordred',
-      'Loyal Servant',
-      'Minion',
-    ]) {
-      expect(json, isNot(contains(forbidden)), reason: forbidden);
-    }
-  });
+      final json = jsonEncode(room.game.toJson());
+      for (final forbidden in [
+        'Merlin',
+        'Percival',
+        'Morgana',
+        'Assassin',
+        'Oberon',
+        'Mordred',
+        'Loyal Servant',
+        'Minion',
+      ]) {
+        expect(json, isNot(contains(forbidden)), reason: forbidden);
+      }
+    },
+  );
 
   test('every confirmation moves the room out of dealing', () async {
     startMatch();
@@ -200,6 +204,61 @@ void main() {
 
     expect(room.game.phase, TablePhase.setup);
     expect(room.game.confirmed, 5);
+  });
+
+  test('the board cannot open the night before every card is seen', () async {
+    startMatch();
+    final phones = await seatPhones(5);
+    bridge.distribute();
+    await settle();
+
+    expect(bridge.advance(), isFalse);
+    expect(game().phase, Phase.preparation);
+
+    for (final phone in phones.take(4)) {
+      await send(phone, const ActionMessage.confirm());
+    }
+    expect(bridge.advance(), isFalse, reason: 'one seat is still reading');
+
+    await send(phones.last, const ActionMessage.confirm());
+    expect(bridge.advance(), isTrue);
+    await settle();
+
+    expect(game().phase, Phase.night);
+    expect(room.game.phase, TablePhase.narration);
+  });
+
+  test('the board walks the table from the night to the first round', () async {
+    startMatch();
+    final phones = await seatPhones(5);
+    bridge.distribute();
+    await settle();
+    for (final phone in phones) {
+      await send(phone, const ActionMessage.confirm());
+    }
+
+    expect(bridge.advance(), isTrue, reason: 'open the night');
+    expect(game().phase, Phase.night);
+    expect(room.game.phase, TablePhase.narration);
+
+    expect(bridge.advance(), isTrue, reason: 'end the night');
+    expect(game().phase, Phase.lordSelection);
+    expect(room.game.phase, TablePhase.kingSelection);
+
+    expect(bridge.advance(), isTrue, reason: 'draw the first King');
+    expect(game().phase, Phase.dayDiscussion);
+    expect(game().leaderSeat, inInclusiveRange(1, 5));
+    expect(room.game.leader, game().leaderSeat);
+
+    expect(bridge.advance(), isTrue, reason: 'choose the team');
+    expect(game().phase, Phase.teamSelection);
+    expect(room.game.phase, TablePhase.teamSelection);
+
+    expect(
+      bridge.advance(),
+      isFalse,
+      reason: 'the phones own the round from here',
+    );
   });
 
   test('a King proposes, the table votes, and the quest is resolved', () async {
@@ -237,88 +296,95 @@ void main() {
     expect(game().phase, Phase.dayDiscussion);
   });
 
-  test('a good player cannot play a Fail card, whatever the phone sends',
-      () async {
-    startMatch();
-    final phones = await seatPhones(5);
-    bridge.distribute();
-    await settle();
-    for (final phone in phones) {
-      await send(phone, const ActionMessage.confirm());
-    }
+  test(
+    'a good player cannot play a Fail card, whatever the phone sends',
+    () async {
+      startMatch();
+      final phones = await seatPhones(5);
+      bridge.distribute();
+      await settle();
+      for (final phone in phones) {
+        await send(phone, const ActionMessage.confirm());
+      }
 
-    final deal = bridge.deal!;
-    final goodSeat = deal.seats.firstWhere(
-      (seat) => deal.allegianceFor(seat) == Allegiance.good,
-    );
-    final otherSeat = deal.seats.firstWhere((seat) => seat != goodSeat);
+      final deal = bridge.deal!;
+      final goodSeat = deal.seats.firstWhere(
+        (seat) => deal.allegianceFor(seat) == Allegiance.good,
+      );
+      final otherSeat = deal.seats.firstWhere((seat) => seat != goodSeat);
 
-    container.read(gameSessionProvider.notifier)
-      ..startNight()
-      ..endNight()
-      ..chooseLord(goodSeat)
-      ..beginTeamSelection();
-    await settle();
+      container.read(gameSessionProvider.notifier)
+        ..startNight()
+        ..endNight()
+        ..chooseLord(goodSeat)
+        ..beginTeamSelection();
+      await settle();
 
-    await send(
-      phones[goodSeat - 1],
-      ActionMessage.propose([goodSeat, otherSeat]),
-    );
-    for (final phone in phones) {
-      await send(phone, const ActionMessage.vote(true));
-    }
+      await send(
+        phones[goodSeat - 1],
+        ActionMessage.propose([goodSeat, otherSeat]),
+      );
+      for (final phone in phones) {
+        await send(phone, const ActionMessage.vote(true));
+      }
 
-    // The good player tries to fail; the bridge refuses it, so the quest only
-    // resolves when the second, honest card arrives — and it is a success.
-    await send(phones[goodSeat - 1], const ActionMessage.mission(true));
-    expect(room.game.phase, TablePhase.quest);
-    await send(phones[otherSeat - 1], const ActionMessage.mission(false));
+      // The good player tries to fail; the bridge refuses it, so the quest only
+      // resolves when the second, honest card arrives — and it is a success.
+      await send(phones[goodSeat - 1], const ActionMessage.mission(true));
+      expect(room.game.phase, TablePhase.quest);
+      await send(phones[otherSeat - 1], const ActionMessage.mission(false));
 
-    expect(room.game.runs.single.success, isTrue);
-  });
+      expect(room.game.runs.single.success, isTrue);
+    },
+  );
 
-  test('only the Assassin can name Merlin, and naming Merlin wins for evil',
-      () async {
-    startMatch();
-    final phones = await seatPhones(5);
-    bridge.distribute();
-    await settle();
-    for (final phone in phones) {
-      await send(phone, const ActionMessage.confirm());
-    }
+  test(
+    'only the Assassin can name Merlin, and naming Merlin wins for evil',
+    () async {
+      startMatch();
+      final phones = await seatPhones(5);
+      bridge.distribute();
+      await settle();
+      for (final phone in phones) {
+        await send(phone, const ActionMessage.confirm());
+      }
 
-    final controller = container.read(gameSessionProvider.notifier);
-    controller
-      ..startNight()
-      ..endNight()
-      ..chooseLord(1);
-    for (var quest = 1; quest <= 3; quest++) {
+      final controller = container.read(gameSessionProvider.notifier);
       controller
-        ..beginTeamSelection()
-        ..proposeTeam([
-          for (var seat = 1; seat <= game().requiredTeamSize; seat++) seat,
-        ])
-        ..recordVotes(approve: 5, reject: 0)
-        ..resolveTeamVote()
-        ..recordQuest(failCards: 0);
-    }
-    await settle();
-    expect(game().phase, Phase.assassination);
+        ..startNight()
+        ..endNight()
+        ..chooseLord(1);
+      for (var quest = 1; quest <= 3; quest++) {
+        controller
+          ..beginTeamSelection()
+          ..proposeTeam([
+            for (var seat = 1; seat <= game().requiredTeamSize; seat++) seat,
+          ])
+          ..recordVotes(approve: 5, reject: 0)
+          ..resolveTeamVote()
+          ..recordQuest(failCards: 0);
+      }
+      await settle();
+      expect(game().phase, Phase.assassination);
 
-    final deal = bridge.deal!;
-    final assassin = deal.assassinSeat!;
-    final notAssassin = deal.seats.firstWhere((seat) => seat != assassin);
+      final deal = bridge.deal!;
+      final assassin = deal.assassinSeat!;
+      final notAssassin = deal.seats.firstWhere((seat) => seat != assassin);
 
-    // Someone else tries it first: nothing happens.
-    await send(phones[notAssassin - 1], ActionMessage.assassinate(deal.merlinSeat));
-    expect(game().phase, Phase.assassination);
+      // Someone else tries it first: nothing happens.
+      await send(
+        phones[notAssassin - 1],
+        ActionMessage.assassinate(deal.merlinSeat),
+      );
+      expect(game().phase, Phase.assassination);
 
-    await send(
-      phones[assassin - 1],
-      ActionMessage.assassinate(deal.merlinSeat),
-    );
+      await send(
+        phones[assassin - 1],
+        ActionMessage.assassinate(deal.merlinSeat),
+      );
 
-    expect(game().phase, Phase.evilVictory);
-    expect(room.game.verdict, TableVerdict.evil);
-  });
+      expect(game().phase, Phase.evilVictory);
+      expect(room.game.verdict, TableVerdict.evil);
+    },
+  );
 }

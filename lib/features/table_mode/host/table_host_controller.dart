@@ -195,6 +195,9 @@ class TableHostController extends Notifier<TableHostState> {
   /// composition for its size.
   bool startMatch() => _bridge?.startMatch() ?? false;
 
+  /// Advances the table through a step only the board can take.
+  bool advance() => _bridge?.advance() ?? false;
+
   /// Releases a seat from the board, e.g. a phone that is not coming back.
   void releaseSeat(int seat) {
     final room = _room;
