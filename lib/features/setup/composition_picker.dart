@@ -10,18 +10,32 @@ import '../../game_engine/models/character.dart';
 import '../../game_engine/models/composition.dart';
 import '../../game_engine/rules/avalon_tables.dart';
 
+/// What a table match starts with: the roster the MC built, plus the optional
+/// rules chosen alongside it.
+///
+/// Keeping the two together means the board starts exactly the match the MC
+/// confirmed, and a future optional rule has one place to join it.
+class MatchSetup {
+  const MatchSetup({required this.composition, this.ladyOfTheLake = false});
+
+  final Composition composition;
+
+  /// Whether the optional Lady of the Lake token is in play.
+  final bool ladyOfTheLake;
+}
+
 /// Lets the MC review and adjust the roster before a match.
 ///
-/// Returns the composition to start with, or null when the MC backs out. It is
-/// a composition editor, not a table-mode screen: naming characters is the
-/// setup feature's job, so the privacy rule that keeps the board blind to roles
-/// stays intact.
-Future<Composition?> showCompositionPicker(
+/// Returns the setup to start with, or null when the MC backs out. It is a
+/// composition editor, not a table-mode screen: naming characters is the setup
+/// feature's job, so the privacy rule that keeps the board blind to roles stays
+/// intact.
+Future<MatchSetup?> showCompositionPicker(
   BuildContext context, {
   required int playerCount,
   Composition? initial,
 }) {
-  return showDialog<Composition>(
+  return showDialog<MatchSetup>(
     context: context,
     builder: (_) => _CompositionPicker(
       playerCount: playerCount,
@@ -45,6 +59,10 @@ class _CompositionPickerState extends State<_CompositionPicker> {
     playerCount: widget.playerCount,
     counts: widget.initial.counts,
   );
+
+  /// Off by default: the Lady is an optional rule, and the basic game is what
+  /// the rulebook calls a match.
+  bool _lady = false;
 
   bool get _valid => _composition.isValid;
 
@@ -148,6 +166,18 @@ class _CompositionPickerState extends State<_CompositionPicker> {
                   ),
               ],
               const SizedBox(height: Space.xs),
+              const Divider(height: 1),
+              SwitchListTile(
+                key: const Key('composition_lady'),
+                contentPadding: EdgeInsets.zero,
+                value: _lady,
+                onChanged: (value) => setState(() => _lady = value),
+                title: const Text('Lady of the Lake'),
+                subtitle: const Text(
+                  'After quests II, III and IV the holder examines one '
+                  "player's loyalty, then passes the token on.",
+                ),
+              ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
@@ -170,7 +200,12 @@ class _CompositionPickerState extends State<_CompositionPicker> {
               label: 'Start the match',
               icon: Icons.play_arrow_rounded,
               onPressed: _valid
-                  ? () => Navigator.of(context).pop(_composition)
+                  ? () => Navigator.of(context).pop(
+                        MatchSetup(
+                          composition: _composition,
+                          ladyOfTheLake: _lady,
+                        ),
+                      )
                   : null,
             ),
             const SizedBox(height: Space.xs),

@@ -8,6 +8,7 @@ enum Phase {
   teamSelection('Team Selection'),
   teamVoting('Team Voting'),
   questResolution('Quest Resolution'),
+  lady('Lady of the Lake'),
   assassination('Assassination'),
   goodVictory('Good Victory'),
   evilVictory('Evil Victory'),

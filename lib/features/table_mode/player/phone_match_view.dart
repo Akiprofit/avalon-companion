@@ -13,6 +13,7 @@ import '../player/table_client.dart';
 import '../widgets/table_quest_strip.dart';
 import 'phone_assassin_picker.dart';
 import 'phone_character_card.dart';
+import 'phone_lady_picker.dart';
 import 'phone_mission_card.dart';
 import 'phone_team_picker.dart';
 import 'phone_vote_card.dart';
@@ -33,6 +34,7 @@ class PhoneMatchView extends StatelessWidget {
     required this.onVote,
     required this.onMission,
     required this.onAssassinate,
+    required this.onLady,
     required this.onLeave,
   });
 
@@ -45,6 +47,7 @@ class PhoneMatchView extends StatelessWidget {
   final ValueChanged<bool> onVote;
   final ValueChanged<bool> onMission;
   final ValueChanged<int> onAssassinate;
+  final ValueChanged<int> onLady;
   final VoidCallback onLeave;
 
   GameSnapshot get _game => seated.game;
@@ -66,6 +69,10 @@ class PhoneMatchView extends StatelessWidget {
         const SizedBox(height: Space.lg),
         if (_game.playerCount > 0) ...[
           TableQuestStrip(game: _game),
+          const SizedBox(height: Space.lg),
+        ],
+        if (_hand.ladyTarget != null) ...[
+          _LadyPeekTile(hand: _hand, seats: _seats),
           const SizedBox(height: Space.lg),
         ],
         if (_hand.character != null) ...[
@@ -109,6 +116,9 @@ class PhoneMatchView extends StatelessWidget {
         self: seated.seat,
         onPick: onAssassinate,
       );
+    }
+    if (_hand.mayLady) {
+      return PhoneLadyPicker(hand: _hand, seats: _seats, onPick: onLady);
     }
     return _StatusCard(seated: seated);
   }
@@ -173,6 +183,7 @@ class _SeatHeader extends StatelessWidget {
     TablePhase.votingResult => 'Result',
     TablePhase.quest => 'Quest',
     TablePhase.questResult => 'Result',
+    TablePhase.lady => 'Lady',
     TablePhase.assassination => 'Merlin',
     TablePhase.finished => 'Over',
   };
@@ -187,6 +198,7 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final game = seated.game;
     final king = seatName(seated.seats, game.leader);
+    final lady = game.lady == null ? null : seatName(seated.seats, game.lady!);
 
     return MedievalCard(
       key: const Key('phone_status'),
@@ -200,7 +212,7 @@ class _StatusCard extends StatelessWidget {
           ),
           const SizedBox(height: Space.xs),
           Text(
-            _detail(game, king),
+            _detail(game, king, lady),
             style: AppText.body,
             textAlign: TextAlign.center,
           ),
@@ -237,13 +249,14 @@ class _StatusCard extends StatelessWidget {
       TablePhase.votingResult => 'The table has voted',
       TablePhase.quest => hand.onTeam ? 'Play your card' : 'The quest is underway',
       TablePhase.questResult => 'The quest is resolved',
+      TablePhase.lady => hand.mayLady ? 'The Lady of the Lake' : 'The Lady is used',
       TablePhase.assassination => 'The Assassin chooses',
       TablePhase.finished => 'The match is over',
       TablePhase.dealing => 'Your card',
     };
   }
 
-  String _detail(GameSnapshot game, String king) {
+  String _detail(GameSnapshot game, String king, String? lady) {
     if (game.isFinished) {
       final merlin = game.merlinIdentified;
       if (merlin == null) return 'Three quests decided the match.';
@@ -269,6 +282,9 @@ class _StatusCard extends StatelessWidget {
           : game.runs.last.success
           ? 'The quest succeeded.'
           : 'The quest failed.',
+      TablePhase.lady => lady == null
+          ? 'The token is changing hands.'
+          : 'The holder examines one loyalty, then passes the token.',
       TablePhase.assassination =>
         'Only the Assassin acts now. Everyone else waits.',
       TablePhase.finished => 'The match is over.',
@@ -309,6 +325,60 @@ class _YourCardTile extends StatelessWidget {
           hand.known.isEmpty
               ? '${hand.character}\n\nNo one is revealed to you.'
               : '${hand.character}\n\nYou know ${seatNames(seats, hand.known)}.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the Lady of the Lake showed this seat, kept behind a tap.
+///
+/// The loyalty arrives in this seat's hand alone, so a neighbour glancing at the
+/// phone reads a prompt rather than the answer. Nothing here is in the public
+/// snapshot, and the tile is only built when the hand carries a peek.
+class _LadyPeekTile extends StatelessWidget {
+  const _LadyPeekTile({required this.hand, required this.seats});
+
+  final SeatHand hand;
+  final List<Seat> seats;
+
+  @override
+  Widget build(BuildContext context) {
+    final target = seatName(seats, hand.ladyTarget ?? 0);
+    return MedievalCard(
+      key: const Key('phone_lady_peek'),
+      borderColor: AppColors.gold.withValues(alpha: 0.5),
+      onTap: () => _show(context, target),
+      child: Row(
+        children: [
+          const Icon(Icons.visibility_outlined, color: AppColors.gold),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Text(
+              'The Lady showed you $target — tap to look again',
+              style: AppText.caption,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _show(BuildContext context, String target) async {
+    final good = hand.ladyGood == true;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('The Lady of the Lake'),
+        content: Text(
+          '$target is ${good ? 'Good' : 'Evil'}.\n\n'
+          'This is yours alone. Do not show this screen to the table.',
         ),
         actions: [
           TextButton(

@@ -46,6 +46,11 @@ class GameState {
     required this.currentTeam,
     required this.startedAt,
     this.questTeams = const [],
+    this.ladyOfTheLake = false,
+    this.ladySeat,
+    this.ladyUses = 0,
+    this.ladySeen = const [],
+    this.ladyNext,
     this.approveVotes = 0,
     this.rejectVotes = 0,
     this.pausedFrom,
@@ -79,6 +84,28 @@ class GameState {
   /// approved, kept so the board can be read back later. It says nothing about
   /// who was loyal and who was a minion.
   final List<List<int>> questTeams;
+
+  /// Whether the optional Lady of the Lake token is in this match.
+  final bool ladyOfTheLake;
+
+  /// Seat holding the Lady of the Lake token, or null before the first King is
+  /// drawn. The holder is open information at the table.
+  final int? ladySeat;
+
+  /// How many times the token has been used, 0 to [AvalonTables.ladyUses].
+  final int ladyUses;
+
+  /// Seats that have used the token. A player who has used it cannot be
+  /// examined later, and the list is public: the token changes hands in view of
+  /// the whole table.
+  ///
+  /// The loyalty the holder sees is not here. It is private knowledge, handed
+  /// to one phone by the host and never written into a match state.
+  final List<int> ladySeen;
+
+  /// The phase the Lady returns to when it is used or skipped. Null outside the
+  /// Lady's turn.
+  final Phase? ladyNext;
 
   final int approveVotes;
   final int rejectVotes;
@@ -177,12 +204,18 @@ class GameState {
     List<QuestResult>? questResults,
     List<int>? currentTeam,
     List<List<int>>? questTeams,
+    bool? ladyOfTheLake,
+    int? ladySeat,
+    int? ladyUses,
+    List<int>? ladySeen,
+    Phase? ladyNext,
     int? approveVotes,
     int? rejectVotes,
     Phase? pausedFrom,
     bool? merlinIdentified,
     DateTime? finishedAt,
     bool clearPausedFrom = false,
+    bool clearLadyNext = false,
   }) {
     return GameState(
       players: players ?? this.players,
@@ -194,6 +227,11 @@ class GameState {
       questResults: questResults ?? this.questResults,
       currentTeam: currentTeam ?? this.currentTeam,
       questTeams: questTeams ?? this.questTeams,
+      ladyOfTheLake: ladyOfTheLake ?? this.ladyOfTheLake,
+      ladySeat: ladySeat ?? this.ladySeat,
+      ladyUses: ladyUses ?? this.ladyUses,
+      ladySeen: ladySeen ?? this.ladySeen,
+      ladyNext: clearLadyNext ? null : (ladyNext ?? this.ladyNext),
       approveVotes: approveVotes ?? this.approveVotes,
       rejectVotes: rejectVotes ?? this.rejectVotes,
       pausedFrom: clearPausedFrom ? null : (pausedFrom ?? this.pausedFrom),

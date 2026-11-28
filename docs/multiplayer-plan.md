@@ -85,6 +85,7 @@ The engine's phases are reused. The bridge maps them to the wire:
 | — | `votingResult` | approve / reject tally | the tally, briefly |
 | `questResolution` | `quest` | "cards are coming in" | team members: success / fail |
 | — | `questResult` | result, board updates | the result |
+| `lady` | `lady` | holder and uses; skip if the holder is away | the holder examines one seat |
 | `assassination` | `assassination` | accusation | the Assassin picks |
 | `goodVictory` / `evilVictory` | `finished` | result, history | result |
 
@@ -100,11 +101,15 @@ engine's own state is unchanged; the bridge owns the beat.
 | `teamSelection` | the King | `propose` exactly the required number of seats |
 | `teamVoting` | every seated player | `vote` approve or reject, once |
 | `quest` | the approved team | `mission` success or fail, once |
+| `lady` | the holder | `lady` one seat to examine |
 | `assassination` | the Assassin | `assassinate` one seat |
 
 Good players may not send `mission` with fail. A tampered phone that does is
 recorded as **success** rather than dropped, so the quest can never stall on a
 card the rules do not allow. An evil player may always choose success.
+
+The Lady's peek follows the same rule: the examining seat and its loyalty ride
+in that holder's `hand` alone, behind a tap, and no public frame carries them.
 
 ## 6. What the tablet shows
 
@@ -117,6 +122,9 @@ The host dashboard keeps every solo screen it has and adds a table strip:
   seen their card". Never a character name, never a seat next to a name.
 - **The vote** — "3 of 5 votes in", then the tally.
 - **The quest** — "2 of 3 cards in", then the result.
+- **The Lady** — the holder's name and how many uses are spent. What she showed
+  that holder never reaches the board; if the holder's phone is away, the board
+  offers a skip that leaves the token and the use where they are.
 - **The accusation** — the Assassin's pick, then the verdict.
 - **The next step** — one button whose label says what it does: begin the night,
   end the night, draw the first King, choose the team. A phase the phones own
@@ -143,15 +151,15 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 8. Privacy test rewritten around the wire models. **Done.**
 9. Hardware run on the A36 + A32. **Next.**
 
-`flutter analyze` is clean and the full suite (596 tests) passes. The tablet's
+`flutter analyze` is clean and the full suite (622 tests) passes. The tablet's
 own tests prove the board gates the start on five seats, deals once, and prints
 no character name from the deal. The roster picker is tested for the official
-set, an illegal edit, and a custom set reaching the deal.
+set, an illegal edit, and a custom set reaching the deal. The Lady of the Lake
+is tested at every layer: the engine's timing, the token's movement, the bridge's
+one-phone peek, the phone's picker and hidden loyalty, and the board's skip for
+an away holder.
 
 ## 8. Deliberately not in this pass
 
-- **Lady of the Lake.** Optional in the rulebook and not in the engine yet. The
-  wire has a `lady` action reserved; the control is not shown until the rule is
-  implemented and tested.
 - **Host restart mid-match.** The deal is memory-only by design; a host restart
   ends the match rather than restoring roles from disk.

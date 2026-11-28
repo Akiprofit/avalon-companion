@@ -44,12 +44,20 @@ class GameSessionController extends Notifier<GameState?> {
 
   /// Starts a match. Any match still running is kept in the history as
   /// abandoned, never deleted.
-  void start({required List<String> names, required Composition composition}) {
+  void start({
+    required List<String> names,
+    required Composition composition,
+    bool ladyOfTheLake = false,
+  }) {
     final players = [
       for (var i = 0; i < names.length; i++)
         Player(seat: i + 1, name: names[i].trim()),
     ];
-    final game = GameEngine.create(players: players, composition: composition);
+    final game = GameEngine.create(
+      players: players,
+      composition: composition,
+      ladyOfTheLake: ladyOfTheLake,
+    );
     _beginNewMatch(game);
   }
 
@@ -113,6 +121,7 @@ class GameSessionController extends Notifier<GameState?> {
             Player(seat: player.seat, name: player.name),
         ],
         composition: game.composition,
+        ladyOfTheLake: game.ladyOfTheLake,
       ),
     );
   }
@@ -213,6 +222,24 @@ class GameSessionController extends Notifier<GameState?> {
       await store.saveState(id, next);
     });
     _rememberUndo(game, removeQuest: true);
+  }
+
+  /// Records the Lady of the Lake examination.
+  ///
+  /// Only the seat is recorded; the loyalty it revealed stays with the host's
+  /// deal and the holder's phone, never in the match state.
+  void resolveLady(int seat) {
+    final game = state;
+    if (game == null || game.phase != Phase.lady) return;
+    _apply(GameEngine.resolveLady(game, seat: seat));
+  }
+
+  /// Passes the Lady's turn when the holder's phone is gone. The token and the
+  /// use stay where they are.
+  void skipLady() {
+    final game = state;
+    if (game == null || game.phase != Phase.lady) return;
+    _apply(GameEngine.skipLady(game));
   }
 
   /// Records the accusation. Only the outcome is stored: whether Merlin was

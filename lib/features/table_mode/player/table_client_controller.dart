@@ -224,6 +224,8 @@ class TableClientController extends Notifier<JoinState> {
   void assassinate(int seat) =>
       _client?.sendAction(ActionMessage.assassinate(seat));
 
+  void lady(int seat) => _client?.sendAction(ActionMessage.lady(seat));
+
   /// Gives the seat up: the board releases it at once.
   Future<void> leave() async {    _stopPing();
     _retryTimer?.cancel();

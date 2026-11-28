@@ -72,12 +72,10 @@ void main() {
   }
 
   void startMatch({int players = 5}) {
-    container
-        .read(gameSessionProvider.notifier)
-        .start(
-          names: [for (var i = 1; i <= players; i++) 'P$i'],
-          composition: compositionFor(players),
-        );
+    container.read(gameSessionProvider.notifier).start(
+      names: [for (var i = 1; i <= players; i++) 'P$i'],
+      composition: compositionFor(players),
+    );
   }
 
   GameState game() => container.read(gameSessionProvider)!;
@@ -467,4 +465,144 @@ void main() {
       expect(room.game.verdict, TableVerdict.evil);
     },
   );
+
+  group('the Lady of the Lake', () {
+    /// Deals, opens the night and plays [quests] approved quests, leaving the
+    /// table wherever the engine puts it (the Lady's turn when she is due).
+    Future<void> toTheLady(
+      List<FakeSocketPair> phones, {
+      int quests = 2,
+    }) async {
+      bridge.distribute();
+      await settle();
+      for (final phone in phones) {
+        await send(phone, const ActionMessage.confirm());
+      }
+
+      final controller = container.read(gameSessionProvider.notifier);
+      controller
+        ..startNight()
+        ..endNight()
+        ..chooseLord(1);
+      for (var quest = 0; quest < quests; quest++) {
+        controller
+          ..beginTeamSelection()
+          ..proposeTeam([
+            for (var seat = 1; seat <= game().requiredTeamSize; seat++) seat,
+          ])
+          ..recordVotes(approve: 5, reject: 0)
+          ..resolveTeamVote()
+          ..recordQuest(failCards: 0);
+      }
+      await settle();
+    }
+
+    test(
+      'the board opens the match with the token when the MC picks it',
+      () async {
+        await seatPhones(5);
+
+        expect(bridge.startMatch(ladyOfTheLake: true), isTrue);
+        await settle();
+
+        expect(game().ladyOfTheLake, isTrue);
+        expect(room.game.lady, isNull, reason: 'no King has been drawn yet');
+
+        container.read(gameSessionProvider.notifier)
+          ..startNight()
+          ..endNight()
+          ..chooseLord(1);
+        await settle();
+
+        expect(game().ladySeat, 5);
+        expect(room.game.lady, 5);
+        expect(room.game.ladyUses, 0);
+      },
+    );
+
+    test('only the holder is offered the picker', () async {
+      final phones = await seatPhones(5);
+      bridge.startMatch(ladyOfTheLake: true);
+      await toTheLady(phones);
+
+      expect(room.game.phase, TablePhase.lady);
+      final holder = game().ladySeat!;
+
+      for (var i = 0; i < phones.length; i++) {
+        final hand =
+            (lastOfType(phones[i].phone, HandMessage) as HandMessage).hand;
+        if (i + 1 == holder) {
+          expect(hand.mayLady, isTrue);
+          expect(hand.ladyOptions, [1, 2, 3, 4]);
+          expect(hand.ladyTarget, isNull);
+        } else {
+          expect(hand.mayLady, isFalse);
+          expect(hand.ladyOptions, isEmpty);
+        }
+      }
+    });
+
+    test(
+      'only the holder can use her, and the peek stays on that phone',
+      () async {
+        final phones = await seatPhones(5);
+        bridge.startMatch(ladyOfTheLake: true);
+        await toTheLady(phones);
+
+        final deal = bridge.deal!;
+        final holder = game().ladySeat!;
+        final target = deal.seats.firstWhere(
+          (seat) => seat != holder && !game().ladySeen.contains(seat),
+        );
+        final other = deal.seats.firstWhere(
+          (seat) => seat != holder && seat != target,
+        );
+
+        // A phone that does not hold the token cannot move it.
+        await send(phones[other - 1], ActionMessage.lady(target));
+        expect(game().phase, Phase.lady);
+        expect(room.game.lady, holder);
+
+        await send(phones[holder - 1], ActionMessage.lady(target));
+        expect(game().phase, Phase.dayDiscussion);
+        expect(room.game.lady, target);
+        expect(room.game.ladyUses, 1);
+
+        final peek = (lastOfType(
+          phones[holder - 1].phone,
+          HandMessage,
+        ) as HandMessage)
+            .hand;
+        expect(peek.ladyTarget, target);
+        expect(peek.ladyGood, deal.allegianceFor(target) == Allegiance.good);
+
+        final blind = (lastOfType(
+          phones[other - 1].phone,
+          HandMessage,
+        ) as HandMessage)
+            .hand;
+        expect(blind.ladyTarget, isNull);
+        expect(blind.ladyGood, isNull);
+        expect(blind.mayLady, isFalse);
+      },
+    );
+
+    test('the board may skip only an away holder', () async {
+      final phones = await seatPhones(5);
+      bridge.startMatch(ladyOfTheLake: true);
+      await toTheLady(phones);
+      final holder = game().ladySeat!;
+
+      expect(bridge.skipLady(), isFalse, reason: 'the holder is still here');
+
+      await phones[holder - 1].phone.vanish();
+      await settle();
+
+      expect(bridge.skipLady(), isTrue);
+      await settle();
+      expect(game().phase, Phase.dayDiscussion);
+      expect(game().ladySeat, holder, reason: 'the token does not move');
+      expect(game().ladyUses, 0, reason: 'the use is not spent');
+    });
+  });
 }

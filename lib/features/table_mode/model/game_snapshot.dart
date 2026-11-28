@@ -19,6 +19,8 @@ class GameSnapshot {
     this.cardsIn = 0,
     this.confirmed = 0,
     this.dealt = false,
+    this.lady,
+    this.ladyUses = 0,
     this.rejectionCount = 0,
     this.runs = const [],
     this.sizes = const [],
@@ -44,6 +46,8 @@ class GameSnapshot {
       cardsIn = 0,
       confirmed = 0,
       dealt = false,
+      lady = null,
+      ladyUses = 0,
       rejectionCount = 0,
       runs = const [],
       sizes = const [],
@@ -85,6 +89,14 @@ class GameSnapshot {
   /// the host's memory.
   final bool dealt;
 
+  /// Seat holding the Lady of the Lake token, or null when the token is not in
+  /// play. The holder is open information; what they saw is not, and has no
+  /// place on this object.
+  final int? lady;
+
+  /// How many times the Lady has been used, 0 to 3.
+  final int ladyUses;
+
   /// Consecutive rejected proposals; five end the match.
   final int rejectionCount;
 
@@ -119,6 +131,8 @@ class GameSnapshot {
     'cardsIn': cardsIn,
     'confirmed': confirmed,
     'dealt': dealt,
+    if (lady != null) 'lady': lady,
+    'ladyUses': ladyUses,
     'rejections': rejectionCount,
     'runs': [for (final run in runs) run.toJson()],
     'sizes': sizes,
@@ -144,6 +158,8 @@ class GameSnapshot {
       cardsIn: json['cardsIn'] is int ? json['cardsIn'] as int : 0,
       confirmed: json['confirmed'] is int ? json['confirmed'] as int : 0,
       dealt: json['dealt'] == true,
+      lady: json['lady'] is int ? json['lady'] as int : null,
+      ladyUses: json['ladyUses'] is int ? json['ladyUses'] as int : 0,
       rejectionCount: _int(json, 'rejections'),
       runs: _runs(json['runs']),
       sizes: _seats(json['sizes']),
@@ -194,6 +210,7 @@ enum TablePhase {
   votingResult('votingResult'),
   quest('quest'),
   questResult('questResult'),
+  lady('lady'),
   assassination('assassination'),
   finished('finished');
 

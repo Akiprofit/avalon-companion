@@ -67,23 +67,25 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
       onBack: () => context.goNamed(RouteNames.home),
       child: switch (state) {
         TableHostIdle() ||
-        TableHostStarting() => const LoadingState(label: 'Opening the room…'),
+        TableHostStarting() =>
+          const LoadingState(label: 'Opening the room…'),
         TableHostFailed(:final failure) => _FailedView(
-          failure: failure,
-          onRetry: () =>
-              unawaited(ref.read(tableHostControllerProvider.notifier).start()),
-        ),
+            failure: failure,
+            onRetry: () => unawaited(
+                ref.read(tableHostControllerProvider.notifier).start()),
+          ),
         TableHostRunning(:final room) => _BoardView(
-          room: room,
-          onClose: _closeRoom,
-          onRelease: _releaseSeat,
-          onStart: _startMatch,
-          onDeal: _dealCards,
-          onAdvance: _advance,
-        ),
+            room: room,
+            onClose: _closeRoom,
+            onRelease: _releaseSeat,
+            onStart: _startMatch,
+            onDeal: _dealCards,
+            onAdvance: _advance,
+            onSkipLady: _skipLady,
+          ),
         TableHostClosed() => _ClosedView(
-          onHome: () => context.goNamed(RouteNames.home),
-        ),
+            onHome: () => context.goNamed(RouteNames.home),
+          ),
       },
     );
   }
@@ -121,8 +123,7 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
     final confirmed = await showConfirmation(
       context,
       title: 'Close the room?',
-      message:
-          'Every phone loses its seat and the code stops working. '
+      message: 'Every phone loses its seat and the code stops working. '
           'Nothing is saved.',
       confirmLabel: 'Close the room',
     );
@@ -136,25 +137,40 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
   /// Starts a match for the phones at the table.
   ///
   /// The picker shows the official roster for the table size, editable before
-  /// the deal. Its primary action is the confirmation, so what the MC starts is
-  /// exactly the set the deal will shuffle. The start button already gates on a
-  /// legal table size, so the picker never opens for a table that cannot play.
+  /// the deal, plus the optional rules. Its primary action is the confirmation,
+  /// so what the MC starts is exactly the set the deal will shuffle. The start
+  /// button already gates on a legal table size, so the picker never opens for a
+  /// table that cannot play.
   Future<void> _startMatch() async {
     final state = ref.read(tableHostControllerProvider);
     if (state is! TableHostRunning) return;
 
-    final composition = await showCompositionPicker(
+    final setup = await showCompositionPicker(
       context,
       playerCount: state.room.seats.length,
     );
-    if (composition == null || !mounted) return;
+    if (setup == null || !mounted) return;
 
-    final started = ref
-        .read(tableHostControllerProvider.notifier)
-        .startMatch(composition: composition);
+    final started = ref.read(tableHostControllerProvider.notifier).startMatch(
+          composition: setup.composition,
+          ladyOfTheLake: setup.ladyOfTheLake,
+        );
     if (!started && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('The match could not start. Try again.')),
+      );
+    }
+  }
+
+  /// Passes the Lady's turn when its holder's phone is gone.
+  ///
+  /// The board only offers this for an away seat; a present holder makes the
+  /// choice on their own phone. The token and the use stay where they are.
+  void _skipLady() {
+    final skipped = ref.read(tableHostControllerProvider.notifier).skipLady();
+    if (!skipped && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The Lady cannot be skipped right now.')),
       );
     }
   }
@@ -164,8 +180,7 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
     final confirmed = await showConfirmation(
       context,
       title: 'Deal the cards?',
-      message:
-          'Each phone receives its own character, and only its own. '
+      message: 'Each phone receives its own character, and only its own. '
           'The deal cannot be changed once it is out.',
       confirmLabel: 'Deal the cards',
     );
@@ -205,7 +220,8 @@ class _FailedView extends StatelessWidget {
         HostBindFailure.noPort =>
           'This device could not open a port for the room. Close other apps '
               'and try again.',
-        HostBindFailure.refused => 'This device refused to open the room. Try again, or restart the app.',
+        HostBindFailure.refused =>
+          'This device refused to open the room. Try again, or restart the app.',
       },
       onRetry: onRetry,
     );
@@ -241,6 +257,7 @@ class _BoardView extends StatelessWidget {
     required this.onStart,
     required this.onDeal,
     required this.onAdvance,
+    required this.onSkipLady,
   });
 
   final RoomState room;
@@ -249,6 +266,7 @@ class _BoardView extends StatelessWidget {
   final VoidCallback onStart;
   final VoidCallback onDeal;
   final VoidCallback onAdvance;
+  final VoidCallback onSkipLady;
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +286,7 @@ class _BoardView extends StatelessWidget {
           onStart: onStart,
           onDeal: onDeal,
           onAdvance: onAdvance,
+          onSkipLady: onSkipLady,
         );
         final right = _SeatsCard(
           room: room,
@@ -318,6 +337,7 @@ class _JoinColumn extends StatelessWidget {
     required this.onStart,
     required this.onDeal,
     required this.onAdvance,
+    required this.onSkipLady,
   });
 
   final RoomState room;
@@ -326,6 +346,7 @@ class _JoinColumn extends StatelessWidget {
   final VoidCallback onStart;
   final VoidCallback onDeal;
   final VoidCallback onAdvance;
+  final VoidCallback onSkipLady;
 
   @override
   Widget build(BuildContext context) {
@@ -371,6 +392,7 @@ class _JoinColumn extends StatelessWidget {
           onStart: onStart,
           onDeal: onDeal,
           onAdvance: onAdvance,
+          onSkipLady: onSkipLady,
         ),
       ],
     );
@@ -388,12 +410,14 @@ class _MatchCard extends StatelessWidget {
     required this.onStart,
     required this.onDeal,
     required this.onAdvance,
+    required this.onSkipLady,
   });
 
   final RoomState room;
   final VoidCallback onStart;
   final VoidCallback onDeal;
   final VoidCallback onAdvance;
+  final VoidCallback onSkipLady;
 
   @override
   Widget build(BuildContext context) {
@@ -417,14 +441,22 @@ class _MatchCard extends StatelessWidget {
               ),
               MetaPill(
                 label: game.dealt ? 'Cards out' : 'Not dealt',
-                color: game.dealt
-                    ? AppColors.questSuccess
-                    : AppColors.mutedText,
+                color:
+                    game.dealt ? AppColors.questSuccess : AppColors.mutedText,
               ),
             ],
           ),
           const SizedBox(height: Space.md),
           TableQuestStrip(game: game),
+          if (game.lady != null) ...[
+            const SizedBox(height: Space.sm),
+            Text(
+              _ladyLine(game),
+              key: const Key('table_lady_line'),
+              style: AppText.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
           if (dealing) ...[
             const SizedBox(height: Space.md),
             Text(
@@ -456,11 +488,20 @@ class _MatchCard extends StatelessWidget {
               game: game,
               seats: room.seats,
               onAdvance: onAdvance,
+              onSkipLady: onSkipLady,
             ),
           ],
         ],
       ),
     );
+  }
+
+  /// The token and its holder, and nothing the holder saw.
+  String _ladyLine(GameSnapshot game) {
+    final name = _seatNameOf(room.seats, game.lady!);
+    return game.ladyUses == 0
+        ? 'Lady of the Lake: $name'
+        : 'Lady of the Lake: $name · ${game.ladyUses} used';
   }
 
   Widget _startPanel() {
@@ -479,9 +520,9 @@ class _MatchCard extends StatelessWidget {
           Text(
             room.seatedCount < 5
                 ? 'At least 5 players must be seated. '
-                      '${room.seatedCount} of 5 are here.'
+                    '${room.seatedCount} of 5 are here.'
                 : '${room.seatedCount} players are seated. The cards are dealt '
-                      'after you start.',
+                    'after you start.',
             style: AppText.caption,
             textAlign: TextAlign.center,
           ),
@@ -557,4 +598,12 @@ class _SeatsCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A seat's name from the public roster, for the board's own lines.
+String _seatNameOf(List<Seat> seats, int number) {
+  for (final seat in seats) {
+    if (seat.number == number) return seat.name;
+  }
+  return 'Seat $number';
 }

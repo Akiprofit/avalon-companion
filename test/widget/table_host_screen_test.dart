@@ -295,20 +295,20 @@ void main() {
 
     for (final name in ['Ana', 'Bo', 'Cy', 'Di']) {
       transport.accept().phone.send(
-        HelloMessage(code: code, name: name).encode(),
-      );
+            HelloMessage(code: code, name: name).encode(),
+          );
       await tester.pumpAndSettle();
     }
 
     PrimaryButton startButton() => tester.widget<PrimaryButton>(
-      find.byKey(const Key('table_host_start_button')),
-    );
+          find.byKey(const Key('table_host_start_button')),
+        );
     expect(startButton().onPressed, isNull);
     expect(find.textContaining('4 of 5 are here'), findsOneWidget);
 
     transport.accept().phone.send(
-      HelloMessage(code: code, name: 'Ed').encode(),
-    );
+          HelloMessage(code: code, name: 'Ed').encode(),
+        );
     await tester.pumpAndSettle();
 
     expect(startButton().onPressed, isNotNull);
@@ -473,8 +473,8 @@ void main() {
 
     for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
       transport.accept().phone.send(
-        HelloMessage(code: code, name: name).encode(),
-      );
+            HelloMessage(code: code, name: name).encode(),
+          );
       await tester.pumpAndSettle();
     }
 
@@ -520,6 +520,76 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the Lady toggle puts the token at the table', (tester) async {
+    await pumpBoard(tester);
+    final code = codeOnBoard(tester);
+
+    for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
+      transport.accept().phone.send(
+            HelloMessage(code: code, name: name).encode(),
+          );
+      await tester.pumpAndSettle();
+    }
+
+    await tester.ensureVisible(
+      find.byKey(const Key('table_host_start_button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_start_button')));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('composition_lady')),
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('composition_picker')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('composition_lady')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('composition_start')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('table_host_deal')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ConfirmationDialog),
+        matching: find.text('Deal the cards'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final phone in transport.pairs) {
+      phone.phone.send(const ActionMessage.confirm().encode());
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapAdvance() async {
+      final button = find.byKey(const Key('table_advance'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await tapAdvance(); // begin the night
+    Navigator.of(tester.element(find.byType(NarrationScreen))).pop();
+    await tester.pumpAndSettle();
+    await tapAdvance(); // end the night
+    await tapAdvance(); // draw the first King
+
+    final line = tester.widget<Text>(find.byKey(const Key('table_lady_line')));
+    expect(line.data, startsWith('Lady of the Lake: '));
+    expect(line.data, isNot(contains('used')));
+
+    await unmount(tester);
+  });
+
   testWidgets('the picker starts the exact set the MC built', (tester) async {
     await pumpBoard(tester);
     final code = codeOnBoard(tester);
@@ -544,8 +614,8 @@ void main() {
     expect(find.text('2 / 2'), findsOneWidget);
 
     PrimaryButton startButton() => tester.widget<PrimaryButton>(
-      find.byKey(const Key('composition_start')),
-    );
+          find.byKey(const Key('composition_start')),
+        );
 
     // Two Loyal Servants and no Percival is legal: three good, two evil.
     await tester.tap(find.byKey(const Key('composition_inc_loyalServant')));

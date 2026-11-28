@@ -91,6 +91,13 @@ abstract final class AvalonTables {
   static bool isApproved(int approve, int reject) =>
       approve > (approve + reject) / 2;
 
+  /// How many times the Lady of the Lake may be used in one match. The
+  /// rulebook's optional token is used after the 2nd, 3rd and 4th quest.
+  static const int ladyUses = 3;
+
+  /// The quests after which the Lady of the Lake is used.
+  static const Set<int> ladyAfterQuests = {2, 3, 4};
+
   /// Default character roster for a player count. This is a *suggestion* the MC
   /// may edit, not a rule: the plan lets the MC choose the composition.
   ///

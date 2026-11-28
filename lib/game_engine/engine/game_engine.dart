@@ -30,6 +30,7 @@ abstract final class GameEngine {
     required List<Player> players,
     required Composition composition,
     DateTime? startedAt,
+    bool ladyOfTheLake = false,
   }) {
     if (!AvalonTables.isValidPlayerCount(players.length)) {
       throw GameRuleException(
@@ -64,6 +65,7 @@ abstract final class GameEngine {
       rejectionCount: 0,
       questResults: const [],
       currentTeam: const [],
+      ladyOfTheLake: ladyOfTheLake,
       startedAt: startedAt ?? DateTime.now(),
     );
   }
@@ -89,12 +91,24 @@ abstract final class GameEngine {
   /// transition stays testable and an impossible seat is refused. It is used
   /// once after the night and again at the start of every round when the table
   /// draws a new King (see [beginLordDraw]).
+  ///
+  /// With the Lady of the Lake in play, the first draw also hands the token to
+  /// the seat on the King's right — the rulebook gives it to the player to the
+  /// Leader's right at the start of the game, and the first King is the app's
+  /// Leader.
   static GameState chooseLord(GameState state, {required int seat}) {
     _require(state.phase == Phase.lordSelection, state,
         'The Lord is only chosen while the wheel is open.');
     _require(state.playerAtSeat(seat) != null, state,
         'There is no player in seat $seat.');
-    return state.copyWith(leaderSeat: seat, phase: Phase.dayDiscussion);
+    final lady = state.ladyOfTheLake && state.ladySeat == null
+        ? _rightHandSeat(state, seat)
+        : null;
+    return state.copyWith(
+      leaderSeat: seat,
+      phase: Phase.dayDiscussion,
+      ladySeat: lady,
+    );
   }
 
   /// Opens the wheel for the current round.
@@ -239,6 +253,10 @@ abstract final class GameEngine {
   /// Three successes send the game to the assassination; three failures end it
   /// for evil. Anything else returns to discussion with the next quest number,
   /// or to the wheel when [drawLord] asks for a new King first.
+  ///
+  /// With the Lady of the Lake in play, a 2nd, 3rd or 4th quest that does not
+  /// end the match stops at [Phase.lady] first. A quest that decides the match
+  /// never does: there is nothing left to examine.
   static GameState recordQuest(
     GameState state, {
     required int failCards,
@@ -293,8 +311,22 @@ abstract final class GameEngine {
       );
     }
 
+    final ladyDue =
+        state.ladyOfTheLake &&
+        state.ladySeat != null &&
+        state.ladyUses < AvalonTables.ladyUses &&
+        AvalonTables.ladyAfterQuests.contains(state.questNumber);
+
     return state.copyWith(
-      phase: drawLord ? Phase.lordSelection : Phase.dayDiscussion,
+      phase: ladyDue
+          ? Phase.lady
+          : drawLord
+          ? Phase.lordSelection
+          : Phase.dayDiscussion,
+      ladyNext: ladyDue
+          ? (drawLord ? Phase.lordSelection : Phase.dayDiscussion)
+          : null,
+      clearLadyNext: !ladyDue,
       // The wheel keeps the serving King so the draw can leave them out; with
       // [voteSkipped] the token was never moved by an approval, so the round
       // passes it on here instead.
@@ -306,6 +338,76 @@ abstract final class GameEngine {
       currentTeam: const [],
       approveVotes: 0,
       rejectVotes: 0,
+    );
+  }
+
+  /// Seats the Lady's holder may examine right now.
+  ///
+  /// Empty outside the Lady's turn. The holder is never a candidate, and neither
+  /// is a player who has already used the token: the rulebook forbids examining
+  /// them again.
+  static List<int> ladyCandidates(GameState state) {
+    final holder = state.ladySeat;
+    if (state.phase != Phase.lady || holder == null) return const [];
+    return [
+      for (final player in state.players)
+        if (player.seat != holder && !state.ladySeen.contains(player.seat))
+          player.seat,
+    ];
+  }
+
+  /// Lady -> the phase it interrupted. The examined seat takes the token.
+  ///
+  /// The loyalty the holder saw is not part of this state, and this command does
+  /// not ask for it: the host keeps that knowledge and sends it to one phone.
+  static GameState resolveLady(GameState state, {required int seat}) {
+    _require(
+      state.phase == Phase.lady,
+      state,
+      'The Lady of the Lake is not being used right now.',
+    );
+    final holder = state.ladySeat;
+    _require(holder != null, state, 'The Lady of the Lake has no holder.');
+    _require(
+      state.playerAtSeat(seat) != null,
+      state,
+      'There is no player in seat $seat.',
+    );
+    _require(
+      seat != holder,
+      state,
+      'The holder of the Lady of the Lake cannot examine themselves.',
+    );
+    _require(
+      !state.ladySeen.contains(seat),
+      state,
+      'A player who has used the Lady of the Lake cannot be examined.',
+    );
+
+    return state.copyWith(
+      ladySeat: seat,
+      ladyUses: state.ladyUses + 1,
+      ladySeen: List<int>.unmodifiable([...state.ladySeen, holder]),
+      phase: state.ladyNext ?? Phase.dayDiscussion,
+      clearLadyNext: true,
+    );
+  }
+
+  /// Passes the Lady's turn without using it.
+  ///
+  /// Not a rulebook command: it is the board's escape hatch when the holder's
+  /// phone is gone and the table cannot continue. The token stays where it is
+  /// and the use is not spent, so the same holder may use it after the next
+  /// quest.
+  static GameState skipLady(GameState state) {
+    _require(
+      state.phase == Phase.lady,
+      state,
+      'The Lady of the Lake is not being used right now.',
+    );
+    return state.copyWith(
+      phase: state.ladyNext ?? Phase.dayDiscussion,
+      clearLadyNext: true,
     );
   }
 
@@ -351,6 +453,15 @@ abstract final class GameEngine {
     final index = seats.indexOf(state.leaderSeat);
     if (index < 0) return seats.first;
     return seats[(index + 1) % seats.length];
+  }
+
+  /// The King's right-hand neighbour: the seat that plays before them, wrapping
+  /// around. Used once, to hand out the Lady of the Lake.
+  static int _rightHandSeat(GameState state, int seat) {
+    final seats = state.players.map((p) => p.seat).toList()..sort();
+    final index = seats.indexOf(seat);
+    if (index < 0) return seats.first;
+    return seats[(index - 1 + seats.length) % seats.length];
   }
 
   static void _require(bool condition, GameState state, String message) {

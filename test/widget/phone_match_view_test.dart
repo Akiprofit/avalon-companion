@@ -33,6 +33,8 @@ void main() {
     List<TableQuestRun> runs = const [],
     TableVerdict verdict = TableVerdict.none,
     bool? merlinIdentified,
+    int? lady,
+    int ladyUses = 0,
   }) {
     return GameSnapshot(
       playerCount: 5,
@@ -51,6 +53,8 @@ void main() {
       failsPerQuest: const [1, 1, 1, 2, 1],
       verdict: verdict,
       merlinIdentified: merlinIdentified,
+      lady: lady,
+      ladyUses: ladyUses,
     );
   }
 
@@ -79,6 +83,7 @@ void main() {
     void Function(bool)? onVote,
     void Function(bool)? onMission,
     void Function(int)? onAssassinate,
+    void Function(int)? onLady,
     VoidCallback? onConfirm,
   }) async {
     await tester.pumpWidget(
@@ -92,6 +97,7 @@ void main() {
             onVote: onVote ?? (_) {},
             onMission: onMission ?? (_) {},
             onAssassinate: onAssassinate ?? (_) {},
+            onLady: onLady ?? (_) {},
             onLeave: () {},
           ),
         ),
@@ -166,9 +172,9 @@ void main() {
     PrimaryButton button() =>
         tester.widget<PrimaryButton>(find.byKey(const Key('phone_propose')));
     Finder choice(String name) => find.descendant(
-      of: find.byKey(const Key('phone_team_picker')),
-      matching: find.text(name),
-    );
+          of: find.byKey(const Key('phone_team_picker')),
+          matching: find.text(name),
+        );
 
     expect(button().onPressed, isNull);
 
@@ -268,9 +274,9 @@ void main() {
     );
 
     Finder inPicker(String name) => find.descendant(
-      of: find.byKey(const Key('phone_assassin')),
-      matching: find.text(name),
-    );
+          of: find.byKey(const Key('phone_assassin')),
+          matching: find.text(name),
+        );
 
     expect(inPicker('Ana'), findsNothing, reason: 'that is the Assassin');
     expect(inPicker('Bo'), findsOneWidget);
@@ -326,5 +332,66 @@ void main() {
 
     expect(find.byKey(const Key('phone_mission')), findsNothing);
     expect(find.text('The quest is underway'), findsOneWidget);
+  });
+
+  testWidgets('the Lady offers only the seats she may examine', (tester) async {
+    int? picked;
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.lady, lady: 1),
+      hand: const SeatHand(
+        character: 'Merlin',
+        good: true,
+        mayLady: true,
+        ladyOptions: [2, 3],
+      ),
+      onLady: (seat) => picked = seat,
+    );
+
+    Finder inPicker(String name) => find.descendant(
+          of: find.byKey(const Key('phone_lady')),
+          matching: find.text(name),
+        );
+
+    expect(inPicker('Ana'), findsNothing, reason: 'that is the holder');
+    expect(inPicker('Bo'), findsOneWidget);
+    expect(inPicker('Cy'), findsOneWidget);
+    expect(inPicker('Di'), findsNothing, reason: 'not offered by the hand');
+
+    await tester.tap(inPicker('Bo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Examine Bo?'), findsOneWidget);
+
+    await tester.tap(find.text('Examine Bo'));
+    await tester.pumpAndSettle();
+    expect(picked, 2);
+  });
+
+  testWidgets('the Lady peek stays behind a tap', (tester) async {
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.day, lady: 2),
+      hand: const SeatHand(
+        character: 'Merlin',
+        good: true,
+        ladyTarget: 2,
+        ladyGood: false,
+      ),
+    );
+
+    expect(find.byKey(const Key('phone_lady_peek')), findsOneWidget);
+    expect(
+      find.textContaining('is Evil'),
+      findsNothing,
+      reason: 'a neighbour must not read the loyalty off the screen',
+    );
+
+    await tester.ensureVisible(find.byKey(const Key('phone_lady_peek')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('phone_lady_peek')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Bo is Evil'), findsOneWidget);
+    expect(find.textContaining('This is yours alone'), findsOneWidget);
   });
 }

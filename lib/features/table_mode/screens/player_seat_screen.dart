@@ -45,6 +45,8 @@ class PlayerSeatScreen extends ConsumerWidget {
               .playMission(fail: fail),
           onAssassinate: (target) =>
               ref.read(tableClientControllerProvider.notifier).assassinate(target),
+          onLady: (target) =>
+              ref.read(tableClientControllerProvider.notifier).lady(target),
           onLeave: () => _leave(context, ref),
         ),
         JoinLost(:final attempt, :final canRetry) => _LostView(

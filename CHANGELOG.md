@@ -58,13 +58,20 @@ development phase, in the order the plan defines them.
   against the rulebook. The start button stays disabled until the set is legal, and the set the
   picker returns is exactly the set the deal shuffles. The editor lives in the setup feature, so the
   board still never touches a character type.
+- **The Lady of the Lake.** The optional token, off by default and switched on in the roster picker:
+  after quests II, III and IV its holder examines one player's loyalty, then the token passes to that
+  player. The token, its holder and its three uses are public state; the loyalty is not. The host
+  reads it from the deal it already holds and sends it to the examiner's phone alone, behind a tap,
+  and the board only names the holder and offers a skip when that phone is gone. The engine refuses a
+  holder examining themselves or a player who has already used her, and a quest that decides the
+  match never stops for the token.
 
 ### Verified
 
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 596 tests pass (68 new) |
+| `flutter test` | 622 tests pass |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |

@@ -29,8 +29,8 @@ class TableGameBridge {
     this.revealBeat = const Duration(milliseconds: 2200),
     Future<void> Function(Duration)? pause,
     Random? random,
-  }) : _pause = pause ?? _delayed,
-       _random = random ?? Random.secure();
+  })  : _pause = pause ?? _delayed,
+        _random = random ?? Random.secure();
 
   final Ref _ref;
   final TableRoom _room;
@@ -50,6 +50,11 @@ class TableGameBridge {
   final Map<int, bool> _confirmed = {};
   final Map<int, bool> _votes = {};
   final Map<int, bool> _failCards = {};
+
+  /// What each phone learned from the Lady of the Lake: the examining seat maps
+  /// to the seat it examined. The loyalty itself is read from the deal on every
+  /// hand build, so it never sits in a second place.
+  final Map<int, int> _ladyPeeks = {};
 
   bool _closed = false;
   bool _suppressPublish = false;
@@ -81,15 +86,17 @@ class TableGameBridge {
     _confirmed.clear();
     _votes.clear();
     _failCards.clear();
+    _ladyPeeks.clear();
   }
 
   /// Starts a match for the phones currently at the table.
   ///
   /// The MC may pass the composition the picker built; without one the official
-  /// default for the table size is used. Returns false when the room is not
-  /// seated by a legal number of players, the composition does not fit the
-  /// table, or a match is already running.
-  bool startMatch({Composition? composition}) {
+  /// default for the table size is used. [ladyOfTheLake] turns on the optional
+  /// token for this match. Returns false when the room is not seated by a legal
+  /// number of players, the composition does not fit the table, or a match is
+  /// already running.
+  bool startMatch({Composition? composition, bool ladyOfTheLake = false}) {
     if (_ref.read(gameSessionProvider) != null) return false;
     final seats = _room.state.seats;
     final count = seats.length;
@@ -98,12 +105,11 @@ class TableGameBridge {
     final chosen = composition ?? Composition.official(count);
     if (chosen.playerCount != count || !chosen.isValid) return false;
 
-    _ref
-        .read(gameSessionProvider.notifier)
-        .start(
-          names: [for (final seat in seats) seat.name],
-          composition: chosen,
-        );
+    _ref.read(gameSessionProvider.notifier).start(
+      names: [for (final seat in seats) seat.name],
+      composition: chosen,
+      ladyOfTheLake: ladyOfTheLake,
+    );
     return true;
   }
 
@@ -163,15 +169,34 @@ class TableGameBridge {
         controller.beginTeamSelection();
         return true;
       case Phase.setup ||
-          Phase.teamSelection ||
-          Phase.teamVoting ||
-          Phase.questResolution ||
-          Phase.assassination ||
-          Phase.goodVictory ||
-          Phase.evilVictory ||
-          Phase.paused:
+            Phase.teamSelection ||
+            Phase.teamVoting ||
+            Phase.questResolution ||
+            Phase.lady ||
+            Phase.assassination ||
+            Phase.goodVictory ||
+            Phase.evilVictory ||
+            Phase.paused:
         return false;
     }
+  }
+
+  /// Passes the Lady's turn when the holder's phone is away.
+  ///
+  /// The board only offers this for a seat with no phone; a present holder makes
+  /// the choice themselves. False when it is not the Lady's turn or the holder
+  /// is still connected.
+  bool skipLady() {
+    final game = _ref.read(gameSessionProvider);
+    if (_closed || game == null || game.phase != Phase.lady) return false;
+    final holder = game.ladySeat;
+    final connected = holder != null &&
+        _room.state.seats.any(
+          (seat) => seat.number == holder && seat.connected,
+        );
+    if (connected) return false;
+    _ref.read(gameSessionProvider.notifier).skipLady();
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -191,6 +216,7 @@ class TableGameBridge {
       _deal = null;
       _dealtFor = null;
       _confirmed.clear();
+      _ladyPeeks.clear();
     }
     // A new round clears the per-round tallies.
     if (game.phase != Phase.teamVoting) _votes.clear();
@@ -245,6 +271,8 @@ class TableGameBridge {
       cardsIn: _failCards.length,
       confirmed: _confirmed.length,
       dealt: _deal != null,
+      lady: game.ladySeat,
+      ladyUses: game.ladyUses,
       rejectionCount: game.rejectionCount,
       runs: [
         for (final run in game.questLog)
@@ -284,6 +312,7 @@ class TableGameBridge {
       Phase.teamSelection => TablePhase.teamSelection,
       Phase.teamVoting => TablePhase.teamVoting,
       Phase.questResolution => TablePhase.quest,
+      Phase.lady => TablePhase.lady,
       Phase.assassination => TablePhase.assassination,
       Phase.goodVictory || Phase.evilVictory => TablePhase.finished,
       Phase.paused => _phaseOfPhase(game.pausedFrom ?? game.phase),
@@ -291,20 +320,24 @@ class TableGameBridge {
   }
 
   TablePhase _phaseOfPhase(Phase phase) => switch (phase) {
-    Phase.night => TablePhase.narration,
-    Phase.lordSelection => TablePhase.kingSelection,
-    Phase.dayDiscussion => TablePhase.day,
-    Phase.teamSelection => TablePhase.teamSelection,
-    Phase.teamVoting => TablePhase.teamVoting,
-    Phase.questResolution => TablePhase.quest,
-    Phase.assassination => TablePhase.assassination,
-    Phase.goodVictory || Phase.evilVictory => TablePhase.finished,
-    _ => TablePhase.setup,
-  };
+        Phase.night => TablePhase.narration,
+        Phase.lordSelection => TablePhase.kingSelection,
+        Phase.dayDiscussion => TablePhase.day,
+        Phase.teamSelection => TablePhase.teamSelection,
+        Phase.teamVoting => TablePhase.teamVoting,
+        Phase.questResolution => TablePhase.quest,
+        Phase.lady => TablePhase.lady,
+        Phase.assassination => TablePhase.assassination,
+        Phase.goodVictory || Phase.evilVictory => TablePhase.finished,
+        _ => TablePhase.setup,
+      };
 
   SeatHand _handFor(GameState game, int seat) {
     final role = _deal?.roleFor(seat);
     final king = game.leaderSeat == seat;
+    final mayLady = game.phase == Phase.lady && game.ladySeat == seat;
+    final peek = _ladyPeeks[seat];
+    final peeked = peek == null ? null : _deal?.allegianceFor(peek);
     return SeatHand(
       character: role?.label,
       good: role?.isGood,
@@ -313,14 +346,16 @@ class TableGameBridge {
       onTeam: game.currentTeam.contains(seat),
       mayPropose: king && game.phase == Phase.teamSelection,
       mayVote: game.phase == Phase.teamVoting && !_votes.containsKey(seat),
-      mayMission:
-          game.phase == Phase.questResolution &&
+      mayMission: game.phase == Phase.questResolution &&
           game.currentTeam.contains(seat) &&
           !_failCards.containsKey(seat),
       mayAssassinate:
           game.phase == Phase.assassination && _deal?.assassinSeat == seat,
-      mustConfirm:
-          _deal != null &&
+      mayLady: mayLady,
+      ladyOptions: mayLady ? GameEngine.ladyCandidates(game) : const [],
+      ladyTarget: peek,
+      ladyGood: peeked == null ? null : peeked == Allegiance.good,
+      mustConfirm: _deal != null &&
           game.phase == Phase.preparation &&
           !_allConfirmed(game) &&
           !_confirmed.containsKey(seat),
@@ -353,7 +388,7 @@ class TableGameBridge {
       case TableActionKind.assassinate:
         _onAssassinate(game, seated.seat, action.seat);
       case TableActionKind.lady:
-        break; // Reserved until Lady of the Lake is implemented.
+        _onLady(game, seated.seat, action.seat);
     }
   }
 
@@ -417,9 +452,8 @@ class TableGameBridge {
     // is answered with the only card that seat is allowed to play — dropping
     // the action instead would leave the quest waiting for a card that can
     // never arrive.
-    final card = fail && _deal?.allegianceFor(seat) == Allegiance.good
-        ? false
-        : fail;
+    final card =
+        fail && _deal?.allegianceFor(seat) == Allegiance.good ? false : fail;
     _failCards[seat] = card;
     _publish(game);
     _sendHands(game);
@@ -427,6 +461,15 @@ class TableGameBridge {
       final failCards = _failCards.values.where((card) => card).length;
       _ref.read(gameSessionProvider.notifier).recordQuest(failCards: failCards);
     }
+  }
+
+  void _onLady(GameState game, int seat, int? target) {
+    if (game.phase != Phase.lady || target == null) return;
+    if (game.ladySeat != seat) return;
+    if (!GameEngine.ladyCandidates(game).contains(target)) return;
+    if (_deal?.allegianceFor(target) == null) return;
+    _ladyPeeks[seat] = target;
+    _ref.read(gameSessionProvider.notifier).resolveLady(target);
   }
 
   void _onAssassinate(GameState game, int seat, int? target) {

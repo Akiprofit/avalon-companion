@@ -15,6 +15,9 @@ class SeatHand {
     this.mayMission = false,
     this.mayAssassinate = false,
     this.mayLady = false,
+    this.ladyOptions = const [],
+    this.ladyTarget,
+    this.ladyGood,
     this.mustConfirm = false,
     this.confirmed = false,
   });
@@ -37,30 +40,44 @@ class SeatHand {
   final bool mayAssassinate;
   final bool mayLady;
 
+  /// Seats this hand's holder may examine with the Lady of the Lake. Empty for
+  /// every other phone, and outside the Lady's turn.
+  final List<int> ladyOptions;
+
+  /// The seat this phone examined, once the Lady has been used. Private to the
+  /// holder for the rest of the match.
+  final int? ladyTarget;
+
+  /// The loyalty the Lady revealed for [ladyTarget]: true for Good. Null until
+  /// this phone uses the token.
+  final bool? ladyGood;
+
   /// True while the deal is waiting on this seat to acknowledge its card.
   final bool mustConfirm;
   final bool confirmed;
 
   Map<String, Object?> toJson() => {
-    if (character != null) 'character': character,
-    if (good != null) 'good': good,
-    if (known.isNotEmpty) 'known': known,
-    'king': king,
-    'onTeam': onTeam,
-    'mayPropose': mayPropose,
-    'mayVote': mayVote,
-    'mayMission': mayMission,
-    'mayAssassinate': mayAssassinate,
-    'mayLady': mayLady,
-    'mustConfirm': mustConfirm,
-    'confirmed': confirmed,
-  };
+        if (character != null) 'character': character,
+        if (good != null) 'good': good,
+        if (known.isNotEmpty) 'known': known,
+        'king': king,
+        'onTeam': onTeam,
+        'mayPropose': mayPropose,
+        'mayVote': mayVote,
+        'mayMission': mayMission,
+        'mayAssassinate': mayAssassinate,
+        'mayLady': mayLady,
+        if (ladyOptions.isNotEmpty) 'ladyOptions': ladyOptions,
+        if (ladyTarget != null) 'ladyTarget': ladyTarget,
+        if (ladyGood != null) 'ladyGood': ladyGood,
+        'mustConfirm': mustConfirm,
+        'confirmed': confirmed,
+      };
 
   static SeatHand fromJson(Map<String, Object?> json) {
     return SeatHand(
-      character: json['character'] is String
-          ? json['character'] as String
-          : null,
+      character:
+          json['character'] is String ? json['character'] as String : null,
       good: json['good'] is bool ? json['good'] as bool : null,
       known: _seats(json['known']),
       king: json['king'] == true,
@@ -70,6 +87,9 @@ class SeatHand {
       mayMission: json['mayMission'] == true,
       mayAssassinate: json['mayAssassinate'] == true,
       mayLady: json['mayLady'] == true,
+      ladyOptions: _seats(json['ladyOptions']),
+      ladyTarget: json['ladyTarget'] is int ? json['ladyTarget'] as int : null,
+      ladyGood: json['ladyGood'] is bool ? json['ladyGood'] as bool : null,
       mustConfirm: json['mustConfirm'] == true,
       confirmed: json['confirmed'] == true,
     );

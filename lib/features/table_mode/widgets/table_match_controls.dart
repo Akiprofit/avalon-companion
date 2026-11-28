@@ -19,11 +19,13 @@ class TableMatchControls extends StatelessWidget {
     required this.game,
     required this.seats,
     required this.onAdvance,
+    required this.onSkipLady,
   });
 
   final GameSnapshot game;
   final List<Seat> seats;
   final VoidCallback onAdvance;
+  final VoidCallback onSkipLady;
 
   @override
   Widget build(BuildContext context) {
@@ -31,36 +33,55 @@ class TableMatchControls extends StatelessWidget {
 
     return switch (game.phase) {
       TablePhase.setup when ready => _advance(
-        label: 'Begin the night',
-        icon: Icons.nightlight_outlined,
-      ),
+          label: 'Begin the night',
+          icon: Icons.nightlight_outlined,
+        ),
       TablePhase.narration => _advance(
-        label: 'End the night',
-        icon: Icons.wb_twilight,
-      ),
+          label: 'End the night',
+          icon: Icons.wb_twilight,
+        ),
       TablePhase.kingSelection => TableKingDraw(
-        key: const Key('table_king_draw'),
-        seats: seats,
-        onDrawn: onAdvance,
-      ),
+          key: const Key('table_king_draw'),
+          seats: seats,
+          onDrawn: onAdvance,
+        ),
       TablePhase.day => _advance(
-        label: 'Choose the team',
-        icon: Icons.groups_outlined,
-      ),
+          label: 'Choose the team',
+          icon: Icons.groups_outlined,
+        ),
       TablePhase.teamSelection => _status('The King is choosing the team.'),
       TablePhase.teamVoting => _status(
-        '${game.votesIn} of ${game.playerCount} votes are in.',
-      ),
+          '${game.votesIn} of ${game.playerCount} votes are in.',
+        ),
       TablePhase.votingResult => _status(
-        '${game.approve} approved, ${game.reject} rejected.',
-      ),
+          '${game.approve} approved, ${game.reject} rejected.',
+        ),
       TablePhase.quest => _status(
-        '${game.cardsIn} of ${game.team.length} cards are in.',
-      ),
+          '${game.cardsIn} of ${game.team.length} cards are in.',
+        ),
       TablePhase.questResult => _status('The quest is resolved.'),
+      TablePhase.lady => _ladyControl(),
       TablePhase.assassination => _status('The Assassin is choosing.'),
       _ => const SizedBox.shrink(),
     };
+  }
+
+  /// The holder acts on their own phone. The board shows who it is, and offers
+  /// a way past a holder whose phone is gone.
+  Widget _ladyControl() {
+    Seat? holder;
+    for (final seat in seats) {
+      if (seat.number == game.lady) holder = seat;
+    }
+    if (holder != null && holder.connected) {
+      return _status('${holder.name} is using the Lady of the Lake.');
+    }
+    return PrimaryButton(
+      key: const Key('table_skip_lady'),
+      label: 'Skip the Lady',
+      icon: Icons.skip_next,
+      onPressed: onSkipLady,
+    );
   }
 
   Widget _advance({required String label, required IconData icon}) {

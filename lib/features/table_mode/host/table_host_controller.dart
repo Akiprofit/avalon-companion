@@ -64,15 +64,14 @@ final tableHostTransportFactoryProvider = Provider<TableHostTransportFactory>(
 );
 
 final tableAnnouncerFactoryProvider = Provider<TableAnnouncerFactory>(
-  (ref) =>
-      (announcement, port) =>
-          TableAnnouncer(announcement: announcement, port: port),
+  (ref) => (announcement, port) =>
+      TableAnnouncer(announcement: announcement, port: port),
 );
 
 final tableHostControllerProvider =
     NotifierProvider<TableHostController, TableHostState>(
-      TableHostController.new,
-    );
+  TableHostController.new,
+);
 
 /// Opens the room, keeps it alive, and tears it down.
 ///
@@ -193,12 +192,19 @@ class TableHostController extends Notifier<TableHostState> {
   bool distributeCharacters() => _bridge?.distribute() ?? false;
 
   /// Starts a match for the phones at the table, with the chosen composition or
-  /// the official default for its size.
-  bool startMatch({Composition? composition}) =>
-      _bridge?.startMatch(composition: composition) ?? false;
+  /// the official default for its size, and the optional rules the MC picked.
+  bool startMatch({Composition? composition, bool ladyOfTheLake = false}) =>
+      _bridge?.startMatch(
+        composition: composition,
+        ladyOfTheLake: ladyOfTheLake,
+      ) ??
+      false;
 
   /// Advances the table through a step only the board can take.
   bool advance() => _bridge?.advance() ?? false;
+
+  /// Passes the Lady's turn when the holder's phone is away.
+  bool skipLady() => _bridge?.skipLady() ?? false;
 
   /// Releases a seat from the board, e.g. a phone that is not coming back.
   void releaseSeat(int seat) {
