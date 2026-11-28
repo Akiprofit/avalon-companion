@@ -111,6 +111,14 @@ card the rules do not allow. An evil player may always choose success.
 The Lady's peek follows the same rule: the examining seat and its loyalty ride
 in that holder's `hand` alone, behind a tap, and no public frame carries them.
 
+The card itself is held, not tapped. A phone paints only the pack's card back
+until its owner holds it for three seconds; the hold fills a gold ring, the card
+turns over on a Y-axis flip, shows the art, name, allegiance and one rule line
+for three seconds, and hides itself again. A face-down card builds no character
+name, blurb or art at all, and leaving the screen or backgrounding the app hides
+a revealed card immediately. The reveal is entirely local: no frame is sent when
+a card turns over.
+
 ## 6. What the tablet shows
 
 The host dashboard keeps every solo screen it has and adds a table strip:
@@ -151,7 +159,7 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 8. Privacy test rewritten around the wire models. **Done.**
 9. Hardware run on the A36 + A32. **Next.**
 
-`flutter analyze` is clean and the full suite (621 tests) passes. The tablet's
+`flutter analyze` is clean and the full suite (632 tests) passes. The tablet's
 own tests prove the board gates the start on five seats, deals once, and prints
 no character name from the deal. The roster picker is tested for the official
 set, an illegal edit, a custom set reaching the deal, and a roster that stays

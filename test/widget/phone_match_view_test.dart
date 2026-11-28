@@ -85,6 +85,7 @@ void main() {
     void Function(int)? onAssassinate,
     void Function(int)? onLady,
     VoidCallback? onConfirm,
+    bool settle = true,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -103,10 +104,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // The face-down card floats forever by design, so the dealing screens can
+    // only be pumped a frame at a time; every other screen settles.
+    await tester.pump();
+    if (settle) await tester.pumpAndSettle();
   }
 
-  testWidgets('a dealt seat sees its own card and nothing about its neighbours', (
+  testWidgets('a dealt seat reveals its own card by holding it', (
     tester,
   ) async {
     var confirmed = false;
@@ -119,9 +123,22 @@ void main() {
         mustConfirm: true,
       ),
       onConfirm: () => confirmed = true,
+      settle: false,
     );
 
-    expect(find.byKey(const Key('phone_character_name')), findsOneWidget);
+    // Face down, the phone paints a card back and nothing else.
+    expect(find.byKey(const Key('phone_character_back')), findsOneWidget);
+    expect(find.byKey(const Key('phone_character_name')), findsNothing);
+    expect(find.text('Merlin'), findsNothing);
+    expect(find.byKey(const Key('phone_character_art')), findsNothing);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('phone_reveal_card'))),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 3001));
+    await tester.pump(const Duration(milliseconds: 501));
+
     expect(
       tester.widget<Text>(find.byKey(const Key('phone_character_name'))).data,
       'Merlin',
@@ -139,8 +156,19 @@ void main() {
       'assets/images/cards/merlin.webp',
     );
 
+    await gesture.up();
+
+    // Three seconds later the card turns itself face down again.
+    await tester.pump(const Duration(milliseconds: 3001));
+    await tester.pump(const Duration(milliseconds: 501));
+    expect(find.byKey(const Key('phone_character_name')), findsNothing);
+    expect(find.byKey(const Key('phone_character_back')), findsOneWidget);
+
     await tester.ensureVisible(find.byKey(const Key('phone_confirm_card')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    // Seeing the card is not the same as saying you have seen it: the hold
+    // turns the card over, and only the button reports the confirmation.
+    expect(confirmed, isFalse);
     await tester.tap(find.byKey(const Key('phone_confirm_card')));
     expect(confirmed, isTrue);
   });
@@ -150,6 +178,7 @@ void main() {
       tester,
       snapshot: game(phase: TablePhase.dealing),
       hand: const SeatHand(character: 'Merlin', good: true, confirmed: true),
+      settle: false,
     );
 
     expect(find.byKey(const Key('phone_confirm_card')), findsNothing);

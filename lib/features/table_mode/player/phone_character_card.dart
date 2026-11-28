@@ -6,16 +6,16 @@ import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/medieval_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../model/character_art.dart';
 import '../model/seat_hand.dart';
+import 'phone_reveal_card.dart';
 
 /// The private reveal: this seat's own card, and nothing else.
 ///
 /// Nothing here comes from the public snapshot. The widget is given one
 /// [SeatHand] — the seat's own — and renders nothing else, so a phone cannot
-/// display a neighbour's character even by mistake. It deliberately does not
-/// name the players this character "knows": the night is where the table looks
-/// at each other, and the app stays out of it.
+/// display a neighbour's character even by mistake. The card starts face down
+/// and only turns over after a deliberate 3-second hold; see
+/// [CharacterRevealCard] for the privacy and timing rules behind that.
 class PhoneCharacterCard extends StatelessWidget {
   const PhoneCharacterCard({
     super.key,
@@ -45,22 +45,8 @@ class PhoneCharacterCard extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Space.sm),
-          _CardArt(character: character),
-          const SizedBox(height: Space.sm),
-          Text(
-            character,
-            key: const Key('phone_character_name'),
-            style: AppText.display,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: Space.xxs),
-          Text(
-            good ? 'Good' : 'Evil',
-            style: AppText.bodyStrong.copyWith(
-              color: good ? AppColors.questSuccess : AppColors.questFail,
-              letterSpacing: 2,
-            ),
-            textAlign: TextAlign.center,
+          Center(
+            child: CharacterRevealCard(character: character, good: good),
           ),
           const SizedBox(height: Space.md),
           if (hand.mustConfirm)
@@ -78,49 +64,6 @@ class PhoneCharacterCard extends StatelessWidget {
               onPressed: () {},
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// The card itself, turned face up as the phone receives it.
-///
-/// A single tween, not a controller: the reveal settles on its own, so a test
-/// that pumps once still sees the finished card and nothing is left running.
-class _CardArt extends StatelessWidget {
-  const _CardArt({required this.character});
-
-  final String character;
-
-  @override
-  Widget build(BuildContext context) {
-    final art = cardArtFor(character);
-    if (art == null) return const SizedBox.shrink();
-
-    return Center(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: Motion.dramatic,
-        curve: Curves.easeOutCubic,
-        builder: (context, t, child) => Opacity(
-          opacity: t,
-          child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(CardMetrics.radius),
-          child: SizedBox(
-            width: CardMetrics.width,
-            child: AspectRatio(
-              aspectRatio: CardMetrics.aspectRatio,
-              child: Image.asset(
-                art,
-                key: const Key('phone_character_art'),
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.medium,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -24,6 +24,18 @@ abstract final class Motion {
   static const micro = Duration(milliseconds: 130);
   static const transition = Duration(milliseconds: 280);
   static const dramatic = Duration(milliseconds: 520);
+
+  /// How long a private card must be held before it turns over.
+  static const holdToReveal = Duration(seconds: 3);
+
+  /// How long a revealed card stays face up before it hides itself again.
+  static const revealDwell = Duration(seconds: 3);
+
+  /// One half of the card's 3D turn: face-down to face-up, and back.
+  static const cardFlip = Duration(milliseconds: 500);
+
+  /// One full breath of the face-down card's idle float.
+  static const cardFloat = Duration(milliseconds: 6000);
 }
 
 /// The quest board's own sizes.
@@ -62,6 +74,20 @@ abstract final class CardMetrics {
   /// The card's corners. The art carries its own gold edge; the clip keeps the
   /// image inside the same radius as the card it sits on.
   static const radius = Radii.card;
+
+  /// The hold ring sits this far outside the card's edge, so it never covers
+  /// the art while the player is pressing.
+  static const holdRingInset = 7.0;
+
+  /// The stroke of that ring.
+  static const holdRingWidth = 3.0;
+
+  /// The width of the text under the card. Wider than the card itself, so a
+  /// rule line wraps to a readable measure instead of a narrow ribbon.
+  static const revealWidth = 280.0;
+
+  /// How far the face-down card drifts at the top of its idle float.
+  static const floatRise = 3.0;
 }
 
 /// Minimum touch target required by `avalon-ui-system`.

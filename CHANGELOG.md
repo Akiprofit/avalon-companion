@@ -26,6 +26,16 @@ development phase, in the order the plan defines them.
 
 ### Added
 
+- **Hold to reveal your card.** The private card now starts face down with the pack's own card
+  back, a gold rim and the line "Hold to reveal your character". Holding it for three seconds
+  fills a gold ring around the card, lifts and brightens it, then turns it over on a 3D Y-axis
+  flip with a short gold flash. The face shows the art, the name, the allegiance and a one-line
+  rule, counts three seconds, and turns itself face down again — no button to close it. Releasing
+  early cancels and resets the hold; leaving the screen, backgrounding the app or losing the
+  pointer hides a revealed card at once. While face down the widget builds no character name,
+  blurb or art at all, so a neighbour glancing over sees only the back, and the "look again" tile
+  no longer prints the label on the match screen. Eleven widget tests pin the timings, the reset,
+  the repeat, the screen change, the lifecycle hide and three screen sizes.
 - **A quest board, not a progress bar.** Five emblems on one gold path: blue and gold for a quest
   the table held, red for one it lost, a banner and a halo on the quest under way, and a lock on
   every quest not yet reached. The rulebook team size sits under each emblem, and Quest IV at seven
@@ -82,7 +92,7 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 621 tests pass |
+| `flutter test` | 632 tests pass |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |

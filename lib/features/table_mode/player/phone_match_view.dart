@@ -15,6 +15,7 @@ import 'phone_assassin_picker.dart';
 import 'phone_character_card.dart';
 import 'phone_lady_picker.dart';
 import 'phone_mission_card.dart';
+import 'phone_reveal_card.dart';
 import 'phone_team_picker.dart';
 import 'phone_vote_card.dart';
 import 'seat_names.dart';
@@ -306,20 +307,31 @@ class _YourCardTile extends StatelessWidget {
           const Icon(Icons.style_outlined, color: AppColors.gold),
           const SizedBox(width: Space.sm),
           const Expanded(
-            child: Text('Your card — tap to look again', style: AppText.caption),
+            child: Text(
+              'Your card — tap to hold it up again',
+              style: AppText.caption,
+            ),
           ),
-          Text(hand.character ?? '', style: AppText.bodyStrong),
         ],
       ),
     );
   }
 
   Future<void> _show(BuildContext context) async {
+    final character = hand.character;
+    if (character == null) return;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Your card'),
-        content: Text(hand.character ?? ''),
+        content: SingleChildScrollView(
+          child: Center(
+            child: CharacterRevealCard(
+              character: character,
+              good: hand.good ?? true,
+            ),
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
