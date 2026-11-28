@@ -10,11 +10,9 @@ import 'character.dart';
 /// never written to disk, a log, a history row or a public message. The solo
 /// game does not need it at all; the multiplayer bridge is its only owner.
 ///
-/// The knowledge rules are the rulebook's own:
-///
-/// - Merlin sees every evil seat except Mordred.
-/// - Percival sees Merlin and Morgana, undifferentiated.
-/// - Evil players see each other, except Oberon, who sees and is seen by no one.
+/// The deal is a map and nothing more. It does not work out who "knows" whom:
+/// at a real table the night is where eyes open and players look at each other,
+/// and the app stays out of that.
 class RoleDeal {
   RoleDeal._(this._bySeat);
 
@@ -71,35 +69,4 @@ class RoleDeal {
 
   int? get merlinSeat => seatOf(Character.merlin);
   int? get assassinSeat => seatOf(Character.assassin);
-
-  /// The seats [seat] is allowed to know, by the rulebook. Never includes the
-  /// seat itself, and never a role: only seat numbers, which the table can see.
-  Set<int> knowledgeFor(int seat) {
-    final role = _bySeat[seat];
-    if (role == null) return const {};
-    final known = switch (role) {
-      Character.merlin => _evilSeats(except: Character.mordred),
-      Character.percival => {
-        ..._seatsOf(Character.merlin),
-        ..._seatsOf(Character.morgana),
-      },
-      Character.assassin ||
-      Character.morgana ||
-      Character.mordred ||
-      Character.minionOfMordred => _evilSeats(except: Character.oberon),
-      Character.oberon || Character.loyalServant => const <int>{},
-    };
-    // A character never "knows" itself, even when it is on the evil side.
-    return {...known}..remove(seat);
-  }
-
-  Set<int> _evilSeats({Character? except}) => {
-    for (final entry in _bySeat.entries)
-      if (!entry.value.isGood && entry.value != except) entry.key,
-  };
-
-  Set<int> _seatsOf(Character character) => {
-    for (final entry in _bySeat.entries)
-      if (entry.value == character) entry.key,
-  };
 }

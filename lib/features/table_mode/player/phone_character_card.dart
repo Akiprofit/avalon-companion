@@ -7,25 +7,23 @@ import '../../../core/widgets/medieval_card.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../model/character_art.dart';
-import '../model/seat.dart';
 import '../model/seat_hand.dart';
-import 'seat_names.dart';
 
-/// The private reveal: this seat's own card, and the seats it may know.
+/// The private reveal: this seat's own card, and nothing else.
 ///
 /// Nothing here comes from the public snapshot. The widget is given one
 /// [SeatHand] — the seat's own — and renders nothing else, so a phone cannot
-/// display a neighbour's character even by mistake.
+/// display a neighbour's character even by mistake. It deliberately does not
+/// name the players this character "knows": the night is where the table looks
+/// at each other, and the app stays out of it.
 class PhoneCharacterCard extends StatelessWidget {
   const PhoneCharacterCard({
     super.key,
     required this.hand,
-    required this.seats,
     required this.onConfirm,
   });
 
   final SeatHand hand;
-  final List<Seat> seats;
   final VoidCallback onConfirm;
 
   @override
@@ -65,12 +63,6 @@ class PhoneCharacterCard extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Space.md),
-          Text(
-            _knownLine(seats, hand.known),
-            style: AppText.body,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: Space.md),
           if (hand.mustConfirm)
             PrimaryButton(
               key: const Key('phone_confirm_card'),
@@ -88,13 +80,6 @@ class PhoneCharacterCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _knownLine(List<Seat> seats, List<int> known) {
-    if (known.isEmpty) {
-      return 'You walk alone. No one is revealed to you.';
-    }
-    return 'You know ${seatNames(seats, known)}.';
   }
 }
 

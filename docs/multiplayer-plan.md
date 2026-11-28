@@ -37,7 +37,7 @@ This is the rule that must not bend:
 | Where | May hold | Must never hold |
 | --- | --- | --- |
 | `GameSnapshot` (wire, `game`) | phase, leader, quest, team, votes, results, verdict | a character, an allegiance, a seat→role map |
-| `SeatHand` (wire, `hand`, one seat only) | that seat's character, what that seat knows, what it may do | another seat's character |
+| `SeatHand` (wire, `hand`, one seat only) | that seat's character, its own loyalty, what it may do | another seat's character, who it "knows" |
 | `RoomState` / the board screen | code, address, seats, the public snapshot | the deal, a token |
 | `RoleDeal` (host memory) | seat → character | a disk, a log, a history row |
 | History / database | results, teams, event sentences | a character |
@@ -140,7 +140,7 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 
 ## 7. Order of work
 
-1. `RoleDeal` in the engine (deal, knowledge, no persistence) + tests. **Done.**
+1. `RoleDeal` in the engine (the deal, and nothing else) + tests. **Done.**
 2. `GameSnapshot` and `SeatHand` wire models + tests. **Done.**
 3. Protocol frames and decoding + tests. **Done.**
 4. Room: hold the snapshot, send hands, emit actions and seated seats + tests.
@@ -151,7 +151,7 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 8. Privacy test rewritten around the wire models. **Done.**
 9. Hardware run on the A36 + A32. **Next.**
 
-`flutter analyze` is clean and the full suite (625 tests) passes. The tablet's
+`flutter analyze` is clean and the full suite (621 tests) passes. The tablet's
 own tests prove the board gates the start on five seats, deals once, and prints
 no character name from the deal. The roster picker is tested for the official
 set, an illegal edit, a custom set reaching the deal, and a roster that stays

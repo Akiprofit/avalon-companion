@@ -76,7 +76,7 @@ class PhoneMatchView extends StatelessWidget {
           const SizedBox(height: Space.lg),
         ],
         if (_hand.character != null) ...[
-          _YourCardTile(hand: _hand, seats: _seats),
+          _YourCardTile(hand: _hand),
           const SizedBox(height: Space.lg),
         ],
         SecondaryButton(
@@ -93,7 +93,6 @@ class PhoneMatchView extends StatelessWidget {
     if (_hand.mustConfirm || _game.phase == TablePhase.dealing) {
       return PhoneCharacterCard(
         hand: _hand,
-        seats: _seats,
         onConfirm: onConfirm,
       );
     }
@@ -294,10 +293,9 @@ class _StatusCard extends StatelessWidget {
 }
 
 class _YourCardTile extends StatelessWidget {
-  const _YourCardTile({required this.hand, required this.seats});
+  const _YourCardTile({required this.hand});
 
   final SeatHand hand;
-  final List<Seat> seats;
 
   @override
   Widget build(BuildContext context) {
@@ -321,11 +319,7 @@ class _YourCardTile extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Your card'),
-        content: Text(
-          hand.known.isEmpty
-              ? '${hand.character}\n\nNo one is revealed to you.'
-              : '${hand.character}\n\nYou know ${seatNames(seats, hand.known)}.',
-        ),
+        content: Text(hand.character ?? ''),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),

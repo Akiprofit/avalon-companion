@@ -1,13 +1,13 @@
 /// What one seat is allowed to know and do, sent to that seat only.
 ///
 /// A hand is not public. The board sends it over the seat's own socket and
-/// nowhere else: the character label, the seats that character knows, and the
-/// actions open to this seat. Every other phone sees the [GameSnapshot] only.
+/// nowhere else: the character label and the actions open to this seat. Every
+/// other phone sees the [GameSnapshot] only. A hand never carries who the seat
+/// "knows": that is the night's job, done at the table with open eyes.
 class SeatHand {
   const SeatHand({
     this.character,
     this.good,
-    this.known = const [],
     this.king = false,
     this.onTeam = false,
     this.mayPropose = false,
@@ -28,9 +28,6 @@ class SeatHand {
 
   /// This seat's own allegiance. Null whenever [character] is null.
   final bool? good;
-
-  /// Seats this seat's character knows, by the rulebook.
-  final List<int> known;
 
   final bool king;
   final bool onTeam;
@@ -59,7 +56,6 @@ class SeatHand {
   Map<String, Object?> toJson() => {
         if (character != null) 'character': character,
         if (good != null) 'good': good,
-        if (known.isNotEmpty) 'known': known,
         'king': king,
         'onTeam': onTeam,
         'mayPropose': mayPropose,
@@ -79,7 +75,6 @@ class SeatHand {
       character:
           json['character'] is String ? json['character'] as String : null,
       good: json['good'] is bool ? json['good'] as bool : null,
-      known: _seats(json['known']),
       king: json['king'] == true,
       onTeam: json['onTeam'] == true,
       mayPropose: json['mayPropose'] == true,

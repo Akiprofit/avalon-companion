@@ -6,9 +6,9 @@ import 'package:avalon_companion/game_engine/models/role_deal.dart';
 import 'package:avalon_companion/game_engine/rules/avalon_tables.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The deal is the one secret object in the app. These tests pin what each
-/// character is allowed to know, because a mistake here is a rule error the
-/// table cannot see and the board must never show.
+/// The deal is the one secret object in the app. These tests pin what it hands
+/// out and that it stays a plain map: it never works out who "knows" whom, and
+/// nothing here may leak into a public frame.
 void main() {
   Composition compositionFor(int players) {
     final defaults = AvalonTables.defaultComposition(players);
@@ -54,69 +54,21 @@ void main() {
     );
   });
 
-  test('Merlin sees every evil seat except Mordred', () {
-    final deal = RoleDeal.fromSeats({
-      1: Character.merlin,
-      2: Character.mordred,
-      3: Character.assassin,
-      4: Character.morgana,
-      5: Character.oberon,
-      6: Character.loyalServant,
-      7: Character.loyalServant,
-    });
-
-    expect(deal.knowledgeFor(1), {3, 4, 5});
-  });
-
-  test('Percival sees Merlin and Morgana, and nothing else', () {
-    final deal = RoleDeal.fromSeats({
-      1: Character.merlin,
-      2: Character.percival,
-      3: Character.morgana,
-      4: Character.assassin,
-      5: Character.loyalServant,
-    });
-
-    expect(deal.knowledgeFor(2), {1, 3});
-  });
-
-  test('Percival alone still sees Merlin', () {
-    final deal = RoleDeal.fromSeats({
-      1: Character.merlin,
-      2: Character.percival,
-      3: Character.assassin,
-      4: Character.loyalServant,
-      5: Character.loyalServant,
-    });
-
-    expect(deal.knowledgeFor(2), {1});
-  });
-
-  test('evil players see each other, but never Oberon', () {
+  test('a deal is a map of seats and roles, and nothing more', () {
     final deal = RoleDeal.fromSeats({
       1: Character.merlin,
       2: Character.assassin,
       3: Character.morgana,
       4: Character.oberon,
-      5: Character.minionOfMordred,
-    });
-
-    expect(deal.knowledgeFor(2), {3, 5});
-    expect(deal.knowledgeFor(3), {2, 5});
-    expect(deal.knowledgeFor(5), {2, 3});
-  });
-
-  test('Oberon sees no one, and loyal servants see no one', () {
-    final deal = RoleDeal.fromSeats({
-      1: Character.merlin,
-      2: Character.assassin,
-      3: Character.oberon,
-      4: Character.loyalServant,
       5: Character.loyalServant,
     });
 
-    expect(deal.knowledgeFor(3), isEmpty);
-    expect(deal.knowledgeFor(4), isEmpty);
+    expect(deal.seats, [1, 2, 3, 4, 5]);
+    expect(deal.roleFor(2), Character.assassin);
+    expect(deal.assassinSeat, 2);
+    expect(deal.merlinSeat, 1);
+    expect(deal.allegianceFor(3), Allegiance.evil);
+    expect(deal.allegianceFor(5), Allegiance.good);
   });
 
   test('a seeded deal is repeatable, and finds the named seats', () {

@@ -106,7 +106,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a dealt seat sees its own card and the seats it knows', (
+  testWidgets('a dealt seat sees its own card and nothing about its neighbours', (
     tester,
   ) async {
     var confirmed = false;
@@ -116,7 +116,6 @@ void main() {
       hand: const SeatHand(
         character: 'Merlin',
         good: true,
-        known: [2, 3],
         mustConfirm: true,
       ),
       onConfirm: () => confirmed = true,
@@ -127,7 +126,9 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('phone_character_name'))).data,
       'Merlin',
     );
-    expect(find.textContaining('Bo and Cy'), findsOneWidget);
+    // The night is where players see each other; the card never names a seat.
+    expect(find.textContaining('You know'), findsNothing);
+    expect(find.textContaining('Bo and Cy'), findsNothing);
 
     // The pack's own art, by label. The phone holds one label and nothing else.
     final art = tester.widget<Image>(

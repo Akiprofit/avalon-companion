@@ -83,7 +83,6 @@ void main() {
     const hand = SeatHand(
       character: 'Merlin',
       good: true,
-      known: [2, 4],
       king: true,
       mayPropose: true,
       mayVote: true,
@@ -92,7 +91,6 @@ void main() {
 
     expect(decoded.hand.character, 'Merlin');
     expect(decoded.hand.good, isTrue);
-    expect(decoded.hand.known, [2, 4]);
     expect(decoded.hand.king, isTrue);
     expect(decoded.hand.mayPropose, isTrue);
     expect(decoded.hand.mayMission, isFalse);
@@ -104,7 +102,7 @@ void main() {
     ) as HandMessage;
 
     expect(decoded.hand.character, isNull);
-    expect(decoded.hand.known, isEmpty);
+    expect(decoded.hand.good, isNull);
   });
 
   test('every action round-trips with its own shape', () {

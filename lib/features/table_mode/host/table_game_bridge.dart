@@ -341,7 +341,6 @@ class TableGameBridge {
     return SeatHand(
       character: role?.label,
       good: role?.isGood,
-      known: _deal?.knowledgeFor(seat).toList() ?? const [],
       king: king,
       onTeam: game.currentTeam.contains(seat),
       mayPropose: king && game.phase == Phase.teamSelection,

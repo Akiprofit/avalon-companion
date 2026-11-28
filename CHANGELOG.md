@@ -18,6 +18,11 @@ development phase, in the order the plan defines them.
   sizes itself to the screen, keeps the roster in a scrollable window that fills the space left
   over, and puts the two actions on one row when the dialog is wide enough. A widget test pins
   the list height at both a sideways and an upright phone.
+- **The phone no longer tells you who you know.** The private card used to end with "You know
+  Ana." or "You walk alone. No one is revealed to you."; that line is gone, and `SeatHand` no
+  longer carries a list of seats at all. At a real table the night is where eyes open and players
+  look at each other, so the app stays out of it: `RoleDeal` is now a plain seat→character map
+  with no knowledge rules to get wrong, and the reveal shows only the card.
 
 ### Added
 
@@ -77,7 +82,7 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 625 tests pass |
+| `flutter test` | 621 tests pass |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |
