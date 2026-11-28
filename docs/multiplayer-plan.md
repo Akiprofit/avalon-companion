@@ -151,10 +151,11 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 8. Privacy test rewritten around the wire models. **Done.**
 9. Hardware run on the A36 + A32. **Next.**
 
-`flutter analyze` is clean and the full suite (622 tests) passes. The tablet's
+`flutter analyze` is clean and the full suite (625 tests) passes. The tablet's
 own tests prove the board gates the start on five seats, deals once, and prints
 no character name from the deal. The roster picker is tested for the official
-set, an illegal edit, and a custom set reaching the deal. The Lady of the Lake
+set, an illegal edit, a custom set reaching the deal, and a roster that stays
+scrollable on a phone held sideways. The Lady of the Lake
 is tested at every layer: the engine's timing, the token's movement, the bridge's
 one-phone peek, the phone's picker and hidden loyalty, and the board's skip for
 an away holder.

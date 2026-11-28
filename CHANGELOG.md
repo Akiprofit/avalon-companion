@@ -12,6 +12,12 @@ development phase, in the order the plan defines them.
   the host code and pinned by tests: the board re-reads its Wi-Fi address every ten seconds while a
   room is open (the code, the printed address and the QR follow it), and it never advertises a
   cellular interface (`rmnet*`, `ccmni*`, `pdp*`), whose addresses sit behind the carrier's NAT.
+- **The roster picker fits a sideways screen.** The editor used to sit in a fixed 460 dp column
+  between a title and two stacked buttons, which on a phone held sideways left the roster a
+  two-row sliver: the Lady switch and the last characters could not be reached at all. It now
+  sizes itself to the screen, keeps the roster in a scrollable window that fills the space left
+  over, and puts the two actions on one row when the dialog is wide enough. A widget test pins
+  the list height at both a sideways and an upright phone.
 
 ### Added
 
@@ -71,7 +77,7 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 622 tests pass |
+| `flutter test` | 625 tests pass |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |

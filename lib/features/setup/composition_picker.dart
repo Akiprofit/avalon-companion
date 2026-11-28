@@ -88,135 +88,174 @@ class _CompositionPickerState extends State<_CompositionPicker> {
     final requiredGood = AvalonTables.goodCount(widget.playerCount);
     final requiredEvil = AvalonTables.evilCount(widget.playerCount);
 
-    return AlertDialog(
+    return Dialog(
       key: const Key('composition_picker'),
-      title: const Text('Characters at the table'),
-      contentPadding: const EdgeInsets.fromLTRB(
-        Space.md,
-        Space.xs,
-        Space.md,
-        0,
+      insetPadding: const EdgeInsets.all(Space.md),
+      backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.card),
       ),
-      content: SizedBox(
-        width: 460,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 460),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Text(
-                '${widget.playerCount} players. These characters are in play; '
-                'the deal shuffles one to each seat.',
-                style: AppText.caption,
-              ),
-              const SizedBox(height: Space.sm),
-              _SectionHeader(
-                title: 'Good',
-                count: '$good / $requiredGood',
-                isGood: true,
-              ),
-              for (final character in Character.of(Allegiance.good))
-                _CharacterStepper(
-                  character: character,
-                  count: _composition.countOf(character),
-                  onChanged: (value) => _setCount(character, value),
-                ),
-              const SizedBox(height: Space.sm),
-              _SectionHeader(
-                title: 'Evil',
-                count: '$evil / $requiredEvil',
-                isGood: false,
-              ),
-              for (final character in Character.of(Allegiance.evil))
-                _CharacterStepper(
-                  character: character,
-                  count: _composition.countOf(character),
-                  onChanged: (value) => _setCount(character, value),
-                ),
-              if (issues.isNotEmpty) ...[
-                const SizedBox(height: Space.sm),
-                for (final issue in issues)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Space.xs),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          issue.isError
-                              ? Icons.error_outline
-                              : Icons.info_outline,
-                          size: 15,
-                          color: issue.isError
-                              ? AppColors.danger
-                              : AppColors.mutedGold,
-                        ),
-                        const SizedBox(width: Space.xs),
-                        Expanded(
-                          child: Text(
-                            issue.message,
-                            style: AppText.caption.copyWith(
-                              color: issue.isError
-                                  ? AppColors.danger
-                                  : AppColors.mutedText,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-              const SizedBox(height: Space.xs),
-              const Divider(height: 1),
-              SwitchListTile(
-                key: const Key('composition_lady'),
-                contentPadding: EdgeInsets.zero,
-                value: _lady,
-                onChanged: (value) => setState(() => _lady = value),
-                title: const Text('Lady of the Lake'),
-                subtitle: const Text(
-                  'After quests II, III and IV the holder examines one '
-                  "player's loyalty, then passes the token on.",
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  key: const Key('composition_official'),
-                  onPressed: _useOfficialSet,
-                  child: const Text('Use the official set'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      actionsPadding: dialogActionsPadding,
-      actions: [
-        Column(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 640),
+        child: Column(
+          mainAxisSize: MainAxisSize.max,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PrimaryButton(
-              key: const Key('composition_start'),
-              label: 'Start the match',
-              icon: Icons.play_arrow_rounded,
-              onPressed: _valid
-                  ? () => Navigator.of(context).pop(
-                        MatchSetup(
-                          composition: _composition,
-                          ladyOfTheLake: _lady,
-                        ),
-                      )
-                  : null,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.lg,
+                Space.lg,
+                Space.lg,
+                Space.xs,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Characters at the table', style: AppText.sectionTitle),
+                  const SizedBox(height: Space.xxs),
+                  Text(
+                    '${widget.playerCount} players. These characters are in '
+                    'play; the deal shuffles one to each seat.',
+                    style: AppText.caption,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: Space.xs),
-            SecondaryButton(
-              key: const Key('composition_cancel'),
-              label: 'Back',
-              onPressed: () => Navigator.of(context).pop(),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.lg,
+                  Space.xs,
+                  Space.lg,
+                  Space.xs,
+                ),
+                children: [
+                  _SectionHeader(
+                    title: 'Good',
+                    count: '$good / $requiredGood',
+                    isGood: true,
+                  ),
+                  for (final character in Character.of(Allegiance.good))
+                    _CharacterStepper(
+                      character: character,
+                      count: _composition.countOf(character),
+                      onChanged: (value) => _setCount(character, value),
+                    ),
+                  const SizedBox(height: Space.sm),
+                  _SectionHeader(
+                    title: 'Evil',
+                    count: '$evil / $requiredEvil',
+                    isGood: false,
+                  ),
+                  for (final character in Character.of(Allegiance.evil))
+                    _CharacterStepper(
+                      character: character,
+                      count: _composition.countOf(character),
+                      onChanged: (value) => _setCount(character, value),
+                    ),
+                  if (issues.isNotEmpty) ...[
+                    const SizedBox(height: Space.sm),
+                    for (final issue in issues)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Space.xs),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              issue.isError
+                                  ? Icons.error_outline
+                                  : Icons.info_outline,
+                              size: 15,
+                              color: issue.isError
+                                  ? AppColors.danger
+                                  : AppColors.mutedGold,
+                            ),
+                            const SizedBox(width: Space.xs),
+                            Expanded(
+                              child: Text(
+                                issue.message,
+                                style: AppText.caption.copyWith(
+                                  color: issue.isError
+                                      ? AppColors.danger
+                                      : AppColors.mutedText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: Space.xs),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    key: const Key('composition_lady'),
+                    contentPadding: EdgeInsets.zero,
+                    value: _lady,
+                    onChanged: (value) => setState(() => _lady = value),
+                    title: const Text('Lady of the Lake'),
+                    subtitle: const Text(
+                      'After quests II, III and IV the holder examines one '
+                      "player's loyalty, then passes the token on.",
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      key: const Key('composition_official'),
+                      onPressed: _useOfficialSet,
+                      child: const Text('Use the official set'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: dialogActionsPadding,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final start = PrimaryButton(
+                    key: const Key('composition_start'),
+                    label: 'Start the match',
+                    icon: Icons.play_arrow_rounded,
+                    onPressed: _valid
+                        ? () => Navigator.of(context).pop(
+                            MatchSetup(
+                              composition: _composition,
+                              ladyOfTheLake: _lady,
+                            ),
+                          )
+                        : null,
+                  );
+                  final back = SecondaryButton(
+                    key: const Key('composition_cancel'),
+                    label: 'Back',
+                    onPressed: () => Navigator.of(context).pop(),
+                  );
+                  // A short screen (a phone held sideways) cannot afford two
+                  // stacked buttons: they would leave the roster a sliver.
+                  if (constraints.maxWidth >= 420) {
+                    return Row(
+                      children: [
+                        Expanded(child: back),
+                        const SizedBox(width: Space.sm),
+                        Expanded(flex: 2, child: start),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      start,
+                      const SizedBox(height: Space.xs),
+                      back,
+                    ],
+                  );
+                },
+              ),
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }
