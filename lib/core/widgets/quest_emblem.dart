@@ -141,6 +141,21 @@ class QuestEmblem extends StatelessWidget {
                   ),
                 ),
               ],
+              if (failsRequired > 1) ...[
+                const SizedBox(height: 1),
+                Text(
+                  '$failsRequired fails',
+                  key: Key('quest_fails_$number'),
+                  style: AppText.caption.copyWith(
+                    fontSize: 9,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color: current
+                        ? AppColors.questFailRim
+                        : AppColors.mutedText,
+                  ),
+                ),
+              ],
             ],
           ),
         ),

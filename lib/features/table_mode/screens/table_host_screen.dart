@@ -28,8 +28,8 @@ import '../protocol/table_invite.dart';
 import '../widgets/join_qr.dart';
 import '../widgets/room_code_card.dart';
 import '../widgets/seat_row.dart';
-import '../widgets/table_match_controls.dart';
-import '../widgets/table_quest_strip.dart';
+import '../widgets/table_match_board.dart';
+import '../widgets/table_narrator_dock.dart';
 
 /// Screen — the board. Opens one room and shows who is at the table.
 ///
@@ -60,35 +60,67 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(tableHostControllerProvider);
+    final runningRoom =
+        state is TableHostRunning && state.room.game.playerCount > 0
+        ? state.room
+        : null;
+    final narrator = runningRoom != null && runningRoom.game.dealt
+        ? TableNarratorDock(
+            canBegin: _canBeginNight(runningRoom.game),
+            onBeginNight: _advance,
+            onFinishNight: runningRoom.game.phase == TablePhase.narration
+                ? _advance
+                : null,
+            isNight: runningRoom.game.phase == TablePhase.narration,
+          )
+        : null;
 
     return AvalonScreen(
-      contentWidth: kBoardContentWidth,
+      contentWidth: runningRoom == null
+          ? kBoardContentWidth
+          : kTableMatchContentWidth,
       showBackButton: true,
       onBack: () => context.goNamed(RouteNames.home),
+      // Once the cards are out the board is the whole task. The narrator keeps
+      // its transport under the board rather than over it, and the lobby's QR
+      // panel is gone.
+      bottom: narrator,
       child: switch (state) {
         TableHostIdle() ||
-        TableHostStarting() =>
-          const LoadingState(label: 'Opening the room…'),
+        TableHostStarting() => const LoadingState(label: 'Opening the room…'),
         TableHostFailed(:final failure) => _FailedView(
-            failure: failure,
-            onRetry: () => unawaited(
-                ref.read(tableHostControllerProvider.notifier).start()),
-          ),
-        TableHostRunning(:final room) => _BoardView(
+          failure: failure,
+          onRetry: () =>
+              unawaited(ref.read(tableHostControllerProvider.notifier).start()),
+        ),
+        TableHostRunning(:final room) when room.game.playerCount > 0 =>
+          TableMatchBoard(
             room: room,
             onClose: _closeRoom,
             onRelease: _releaseSeat,
-            onStart: _startMatch,
             onDeal: _dealCards,
             onAdvance: _advance,
             onSkipLady: _skipLady,
-          ),
-        TableHostClosed() => _ClosedView(
             onHome: () => context.goNamed(RouteNames.home),
           ),
+        TableHostRunning(:final room) => _BoardView(
+          room: room,
+          onClose: _closeRoom,
+          onRelease: _releaseSeat,
+          onStart: _startMatch,
+        ),
+        TableHostClosed() => _ClosedView(
+          onHome: () => context.goNamed(RouteNames.home),
+        ),
       },
     );
   }
+
+  /// Whether every phone has seen its card, so the night may begin.
+  bool _canBeginNight(GameSnapshot game) =>
+      game.dealt &&
+      game.confirmed >= game.playerCount &&
+      game.phase == TablePhase.setup;
 
   /// Moves the table through the step only the board can take.
   ///
@@ -255,18 +287,12 @@ class _BoardView extends StatelessWidget {
     required this.onClose,
     required this.onRelease,
     required this.onStart,
-    required this.onDeal,
-    required this.onAdvance,
-    required this.onSkipLady,
   });
 
   final RoomState room;
   final VoidCallback onClose;
   final ValueChanged<Seat> onRelease;
   final VoidCallback onStart;
-  final VoidCallback onDeal;
-  final VoidCallback onAdvance;
-  final VoidCallback onSkipLady;
 
   @override
   Widget build(BuildContext context) {
@@ -284,9 +310,6 @@ class _BoardView extends StatelessWidget {
           invite: invite,
           wide: wide,
           onStart: onStart,
-          onDeal: onDeal,
-          onAdvance: onAdvance,
-          onSkipLady: onSkipLady,
         );
         final right = _SeatsCard(
           room: room,
@@ -335,18 +358,12 @@ class _JoinColumn extends StatelessWidget {
     required this.invite,
     required this.wide,
     required this.onStart,
-    required this.onDeal,
-    required this.onAdvance,
-    required this.onSkipLady,
   });
 
   final RoomState room;
   final TableInvite invite;
   final bool wide;
   final VoidCallback onStart;
-  final VoidCallback onDeal;
-  final VoidCallback onAdvance;
-  final VoidCallback onSkipLady;
 
   @override
   Widget build(BuildContext context) {
@@ -387,124 +404,24 @@ class _JoinColumn extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: Space.lg),
-        _MatchCard(
-          room: room,
-          onStart: onStart,
-          onDeal: onDeal,
-          onAdvance: onAdvance,
-          onSkipLady: onSkipLady,
-        ),
+        _StartMatchCard(room: room, onStart: onStart),
       ],
     );
   }
 }
 
-/// The match on the board: start it, deal it, then follow it.
+/// The table before a match: the one button that starts it.
 ///
-/// It reads the public snapshot only. It can say that the cards are out and
-/// how many players have seen theirs; it cannot say who holds what, because
-/// the snapshot does not know.
-class _MatchCard extends StatelessWidget {
-  const _MatchCard({
-    required this.room,
-    required this.onStart,
-    required this.onDeal,
-    required this.onAdvance,
-    required this.onSkipLady,
-  });
+/// It reads the seated count only. The deal, the quests and the narrator all
+/// belong to the board once the cards are out.
+class _StartMatchCard extends StatelessWidget {
+  const _StartMatchCard({required this.room, required this.onStart});
 
   final RoomState room;
   final VoidCallback onStart;
-  final VoidCallback onDeal;
-  final VoidCallback onAdvance;
-  final VoidCallback onSkipLady;
 
   @override
   Widget build(BuildContext context) {
-    final game = room.game;
-    if (game.playerCount == 0) return _startPanel();
-
-    final dealing = game.dealt && game.confirmed < game.playerCount;
-    return MedievalCard(
-      key: const Key('table_host_match'),
-      showTopRule: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: SectionHeader(
-                  title: 'The match',
-                  padding: EdgeInsets.zero,
-                ),
-              ),
-              MetaPill(
-                label: game.dealt ? 'Cards out' : 'Not dealt',
-                color:
-                    game.dealt ? AppColors.questSuccess : AppColors.mutedText,
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.md),
-          TableQuestStrip(game: game),
-          if (game.lady != null) ...[
-            const SizedBox(height: Space.sm),
-            Text(
-              _ladyLine(game),
-              key: const Key('table_lady_line'),
-              style: AppText.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
-          if (dealing) ...[
-            const SizedBox(height: Space.md),
-            Text(
-              '${game.confirmed} of ${game.playerCount} players have seen '
-              'their card.',
-              key: const Key('table_host_deal_progress'),
-              style: AppText.bodyStrong,
-              textAlign: TextAlign.center,
-            ),
-          ],
-          if (!game.dealt) ...[
-            const SizedBox(height: Space.md),
-            PrimaryButton(
-              key: const Key('table_host_deal'),
-              label: 'Deal the cards',
-              icon: Icons.style_outlined,
-              onPressed: onDeal,
-            ),
-            const SizedBox(height: Space.xs),
-            Text(
-              'Each phone sees only its own card. Nothing is shown here.',
-              style: AppText.caption,
-              textAlign: TextAlign.center,
-            ),
-          ],
-          if (game.dealt) ...[
-            const SizedBox(height: Space.md),
-            TableMatchControls(
-              game: game,
-              seats: room.seats,
-              onAdvance: onAdvance,
-              onSkipLady: onSkipLady,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// The token and its holder, and nothing the holder saw.
-  String _ladyLine(GameSnapshot game) {
-    final name = _seatNameOf(room.seats, game.lady!);
-    return game.ladyUses == 0
-        ? 'Lady of the Lake: $name'
-        : 'Lady of the Lake: $name · ${game.ladyUses} used';
-  }
-
-  Widget _startPanel() {
     final ready = room.seatedCount >= 5 && room.seatedCount <= 10;
     return MedievalCard(
       key: const Key('table_host_start'),
@@ -520,9 +437,9 @@ class _MatchCard extends StatelessWidget {
           Text(
             room.seatedCount < 5
                 ? 'At least 5 players must be seated. '
-                    '${room.seatedCount} of 5 are here.'
+                      '${room.seatedCount} of 5 are here.'
                 : '${room.seatedCount} players are seated. The cards are dealt '
-                    'after you start.',
+                      'after you start.',
             style: AppText.caption,
             textAlign: TextAlign.center,
           ),
@@ -598,12 +515,4 @@ class _SeatsCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A seat's name from the public roster, for the board's own lines.
-String _seatNameOf(List<Seat> seats, int number) {
-  for (final seat in seats) {
-    if (seat.number == number) return seat.name;
-  }
-  return 'Seat $number';
 }

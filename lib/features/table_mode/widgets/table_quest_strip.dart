@@ -13,12 +13,21 @@ import '../model/game_snapshot.dart';
 /// (`QuestSlot`); it never reads a match, a character or an allegiance. The
 /// strip is safe on a phone, a tablet, and over the wire.
 class TableQuestStrip extends StatelessWidget {
-  const TableQuestStrip({super.key, required this.game, this.showCaption = true});
+  const TableQuestStrip({
+    super.key,
+    required this.game,
+    this.showCaption = true,
+    this.emblemSize,
+  });
 
   final GameSnapshot game;
 
   /// The line under the emblems naming the quest in play.
   final bool showCaption;
+
+  /// Overrides the emblem size. The table board asks for a larger one than a
+  /// phone strip can hold.
+  final double? emblemSize;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +38,7 @@ class TableQuestStrip extends StatelessWidget {
           slots: _slots(),
           teamSizes: game.sizes,
           failsRequired: game.failsPerQuest,
+          emblemSize: emblemSize,
         ),
         if (showCaption) ...[
           const SizedBox(height: Space.sm),

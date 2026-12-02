@@ -65,6 +65,9 @@ void main() {
       'lib/features/table_mode/host/table_game_bridge.dart',
       'lib/features/table_mode/host/table_host_controller.dart',
       'lib/features/table_mode/widgets/table_quest_strip.dart',
+      // The vote track prints the official five rejection positions, so it
+      // reads the rule table's limit rather than keeping a second copy of it.
+      'lib/features/table_mode/widgets/table_vote_track.dart',
     };
 
     for (final file in dartFilesIn(tableMode)) {
@@ -87,6 +90,18 @@ void main() {
         .toList();
     expect(engineImports, hasLength(1));
     expect(engineImports.single, contains('quest_slot.dart'));
+
+    // The vote track may read the rule table and nothing else: no match state,
+    // no role and no deal.
+    final track = codeOf(
+      File('lib/features/table_mode/widgets/table_vote_track.dart'),
+    );
+    final trackImports = RegExp(r"import '[^']*game_engine[^']*';")
+        .allMatches(track)
+        .map((match) => match[0]!)
+        .toList();
+    expect(trackImports, hasLength(1));
+    expect(trackImports.single, contains('avalon_tables.dart'));
   });
 
   test('the public snapshot has no field for a role', () {

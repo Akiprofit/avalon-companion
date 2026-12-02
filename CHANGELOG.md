@@ -42,6 +42,17 @@ development phase, in the order the plan defines them.
   Success, and Fail only to Evil. Faces and backs are the print pack's 750 × 1050 art, re-encoded
   to WebP (about 260 KB for the six), and the choice cards keep the keys the flow tests already
   drive. Four tests pin the face-down deal, the turn, reduced motion and the Good-only Success.
+- **The tablet board becomes the whole glass.** Once the cards are out, the join panel — code, QR,
+  address and seat list — gives way to the match: five quest emblems on a gold path across the
+  centre, the round and its team beside them, a vote track of five rejection slots, and the endgame
+  read back quest by quest. A wide screen puts the round to the right of the quests; a narrow one
+  stacks it underneath. Nothing on the board reads a hand, a vote or a card: the panel names the
+  leader, the team, the quest and the round's status, all from the public snapshot.
+- **The narrator keeps its transport under the board.** A dock along the bottom carries the whole
+  night — play and pause, previous, next, replay, finish, the line and its position, the language
+  switch and the speed and delay sliders — and expands from a single line to a full panel without
+  covering a quest. It is the same controller as the solo night screen, so a script loaded once
+  plays the same way from either place; playback stays disabled outside the night.
 - **A quest board, not a progress bar.** Five emblems on one gold path: blue and gold for a quest
   the table held, red for one it lost, a banner and a halo on the quest under way, and a lock on
   every quest not yet reached. The rulebook team size sits under each emblem, and Quest IV at seven
@@ -98,7 +109,7 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 636 tests pass |
+| `flutter test` | 647 tests pass |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |

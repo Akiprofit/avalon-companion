@@ -16,6 +16,7 @@ class QuestTracker extends StatelessWidget {
     required this.slots,
     this.teamSizes = const [],
     this.failsRequired = const [],
+    this.emblemSize,
   });
 
   /// Always five entries, Quest I to V.
@@ -27,14 +28,18 @@ class QuestTracker extends StatelessWidget {
   /// Fail cards each quest needs, in the same order.
   final List<int> failsRequired;
 
+  /// Overrides the size chosen from the available width. The table board asks
+  /// for a larger emblem than a phone strip can hold.
+  final double? emblemSize;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < QuestMetrics.narrowWidth;
-        final size = narrow
-            ? QuestMetrics.emblemNarrow
-            : QuestMetrics.emblem;
+        final size =
+            emblemSize ??
+            (narrow ? QuestMetrics.emblemNarrow : QuestMetrics.emblem);
         final lineTop = size / 2 - QuestMetrics.pathThickness / 2;
 
         return Row(

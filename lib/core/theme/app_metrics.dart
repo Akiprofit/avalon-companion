@@ -90,6 +90,31 @@ abstract final class CardMetrics {
   static const floatRise = 3.0;
 }
 
+/// The board's own sizes when a match is running.
+///
+/// The lobby keeps the smaller QR layout. Once the cards are out the board takes
+/// the glass: five quests are read from across a table, the vote track is a row
+/// of tokens, and the narrator dock sits along the bottom.
+abstract final class TableMetrics {
+  /// A quest emblem on the board, and the larger one on a wide board.
+  static const emblem = 72.0;
+  static const emblemLarge = 88.0;
+
+  /// The diameter of one rejection position, and of the moving marker.
+  static const voteSlot = 28.0;
+  static const voteMarker = 34.0;
+
+  /// Height of the narrator dock when it is collapsed.
+  static const narratorCollapsed = 64.0;
+
+  /// The most of the screen the expanded narrator may take, so the board is
+  /// never covered by its own controls.
+  static const narratorMaxHeight = 300.0;
+
+  /// A compact seat row on the match board.
+  static const seatRow = 34.0;
+}
+
 /// Minimum touch target required by `avalon-ui-system`.
 const double kMinTapTarget = 48;
 
@@ -106,6 +131,13 @@ const double kMaxContentWidth = 600;
 /// A board is read from across a table, not held, so it gets a wider column than
 /// the solo screens: the QR and the code sit on one side, the seats on the other.
 const double kBoardContentWidth = 900;
+
+/// The board's measure while a match is running.
+///
+/// The lobby is two columns of code and seats. Once the cards are out, the
+/// board is the whole task, so it gets a wider measure before the glass is left
+/// empty.
+const double kTableMatchContentWidth = 1120;
 
 /// At or above this width the board lays out in two columns.
 const double kBoardBreakpoint = 720;
