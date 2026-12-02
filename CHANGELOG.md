@@ -36,6 +36,12 @@ development phase, in the order the plan defines them.
   blurb or art at all, so a neighbour glancing over sees only the back, and the "look again" tile
   no longer prints the label on the match screen. Eleven widget tests pin the timings, the reset,
   the repeat, the screen change, the lifecycle hide and three screen sizes.
+- **The vote and mission cards are the pack's own.** Both cards a phone plays are now dealt face
+  down — a purple pouch for the vote, a dagger for the mission — and turn over on a tap with the
+  same 3D Y turn as the private card. The vote offers Approve and Reject; the mission offers
+  Success, and Fail only to Evil. Faces and backs are the print pack's 750 × 1050 art, re-encoded
+  to WebP (about 260 KB for the six), and the choice cards keep the keys the flow tests already
+  drive. Four tests pin the face-down deal, the turn, reduced motion and the Good-only Success.
 - **A quest board, not a progress bar.** Five emblems on one gold path: blue and gold for a quest
   the table held, red for one it lost, a banner and a halo on the quest under way, and a lock on
   every quest not yet reached. The rulebook team size sits under each emblem, and Quest IV at seven
@@ -92,7 +98,7 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 632 tests pass |
+| `flutter test` | 636 tests pass |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |

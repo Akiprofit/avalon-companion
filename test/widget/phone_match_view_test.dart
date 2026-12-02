@@ -86,20 +86,28 @@ void main() {
     void Function(int)? onLady,
     VoidCallback? onConfirm,
     bool settle = true,
+    bool reduceMotion = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: PhoneMatchView(
-            seated: seated(snapshot: snapshot, hand: hand, seat: seat),
-            roomCode: 'ABC234',
-            onConfirm: onConfirm ?? () {},
-            onPropose: onPropose ?? (_) {},
-            onVote: onVote ?? (_) {},
-            onMission: onMission ?? (_) {},
-            onAssassinate: onAssassinate ?? (_) {},
-            onLady: onLady ?? (_) {},
-            onLeave: () {},
+          body: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: reduceMotion,
+              ),
+              child: PhoneMatchView(
+                seated: seated(snapshot: snapshot, hand: hand, seat: seat),
+                roomCode: 'ABC234',
+                onConfirm: onConfirm ?? () {},
+                onPropose: onPropose ?? (_) {},
+                onVote: onVote ?? (_) {},
+                onMission: onMission ?? (_) {},
+                onAssassinate: onAssassinate ?? (_) {},
+                onLady: onLady ?? (_) {},
+                onLeave: () {},
+              ),
+            ),
           ),
         ),
       ),
@@ -233,9 +241,29 @@ void main() {
     expect(find.text('Bo is choosing the team.'), findsOneWidget);
   });
 
-  testWidgets('the vote is one tap and reports how many are in', (
-    tester,
-  ) async {
+  testWidgets('the vote card is dealt face down', (tester) async {
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.teamVoting, team: [1, 2]),
+      hand: const SeatHand(character: 'Merlin', good: true, mayVote: true),
+    );
+
+    // Face down, the choices are not in the tree at all.
+    expect(find.byKey(const Key('phone_vote_back')), findsOneWidget);
+    expect(find.byKey(const Key('phone_vote_approve')), findsNothing);
+    expect(find.byKey(const Key('phone_vote_reject')), findsNothing);
+    expect(find.text('Tap to turn over your vote card'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('phone_vote_back')));
+    await tester.pumpAndSettle();
+
+    // Turned, the back is gone and both cards are playable.
+    expect(find.byKey(const Key('phone_vote_back')), findsNothing);
+    expect(find.byKey(const Key('phone_vote_approve')), findsOneWidget);
+    expect(find.byKey(const Key('phone_vote_reject')), findsOneWidget);
+  });
+
+  testWidgets('the vote is played from the turned card', (tester) async {
     bool? voted;
     await pumpView(
       tester,
@@ -245,11 +273,54 @@ void main() {
     );
 
     expect(find.textContaining('2 of 5 votes in'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('phone_vote_back')));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byKey(const Key('phone_vote_approve')));
     expect(voted, isTrue);
 
     await tester.tap(find.byKey(const Key('phone_vote_reject')));
     expect(voted, isFalse);
+  });
+
+  testWidgets('reduced motion turns the vote card at once', (tester) async {
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.teamVoting, team: [1, 2]),
+      hand: const SeatHand(character: 'Merlin', good: true, mayVote: true),
+      reduceMotion: true,
+    );
+
+    await tester.tap(find.byKey(const Key('phone_vote_back')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('phone_vote_approve')), findsOneWidget);
+  });
+
+  testWidgets('the mission card is dealt face down', (tester) async {
+    await pumpView(
+      tester,
+      snapshot: game(phase: TablePhase.quest, team: [1, 2]),
+      hand: const SeatHand(
+        character: 'Morgana',
+        good: false,
+        onTeam: true,
+        mayMission: true,
+      ),
+    );
+
+    expect(find.byKey(const Key('phone_mission_back')), findsOneWidget);
+    expect(find.byKey(const Key('phone_mission_success')), findsNothing);
+    expect(find.byKey(const Key('phone_mission_fail')), findsNothing);
+    expect(find.text('Tap to turn over your mission card'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('phone_mission_back')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('phone_mission_back')), findsNothing);
+    expect(find.byKey(const Key('phone_mission_success')), findsOneWidget);
+    expect(find.byKey(const Key('phone_mission_fail')), findsOneWidget);
   });
 
   testWidgets('a Good player is never offered a Fail card', (tester) async {
@@ -266,7 +337,10 @@ void main() {
       onMission: (fail) => played = fail,
     );
 
-    expect(find.text('Fail'), findsNothing);
+    await tester.tap(find.byKey(const Key('phone_mission_back')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('phone_mission_fail')), findsNothing);
     expect(find.textContaining('Good may only play Success'), findsOneWidget);
     await tester.tap(find.byKey(const Key('phone_mission_success')));
     expect(played, isFalse);
@@ -285,6 +359,9 @@ void main() {
       ),
       onMission: (fail) => played = fail,
     );
+
+    await tester.tap(find.byKey(const Key('phone_mission_back')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('phone_mission_fail')));
     expect(played, isTrue);

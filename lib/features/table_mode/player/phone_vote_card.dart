@@ -1,16 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_metrics.dart';
 import '../../../core/theme/app_text.dart';
 import '../../../core/widgets/medieval_card.dart';
-import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/secondary_button.dart';
+import '../model/character_art.dart';
 import '../model/game_snapshot.dart';
 import '../model/seat.dart';
+import '../widgets/art_card.dart';
+import '../widgets/turn_over_card.dart';
 import 'seat_names.dart';
 
-/// The secret vote: approve or reject, then wait for the reveal.
+/// The secret vote: the card is dealt face down, turned over, and one of the
+/// two vote cards is played.
 ///
 /// The phone shows only its own choice and how many have voted. The tally is
 /// read from the snapshot, which the board leaves empty until everyone is in.
@@ -56,18 +60,14 @@ class PhoneVoteCard extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: Space.lg),
-              PrimaryButton(
-                key: const Key('phone_vote_approve'),
-                label: 'Approve',
-                icon: Icons.thumb_up_outlined,
-                onPressed: () => onVote(true),
-              ),
-              const SizedBox(height: Space.sm),
-              SecondaryButton(
-                key: const Key('phone_vote_reject'),
-                label: 'Reject',
-                icon: Icons.thumb_down_outlined,
-                onPressed: () => onVote(false),
+              Center(
+                child: TurnOverCard(
+                  backAsset: voteBackArt,
+                  backKey: const Key('phone_vote_back'),
+                  hint: 'Tap to turn over your vote card',
+                  turnedHint: 'Tap the card you play. It stays secret.',
+                  face: (context) => _voteCards(context),
+                ),
               ),
             ],
           ),
@@ -81,6 +81,38 @@ class PhoneVoteCard extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
       ],
+    );
+  }
+
+  /// The two vote cards, side by side at the widest they can both be.
+  Widget _voteCards(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = math.min(
+          CardMetrics.width,
+          (constraints.maxWidth - Space.sm) / 2,
+        );
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ArtCard(
+              key: const Key('phone_vote_approve'),
+              asset: voteApproveArt,
+              label: 'Approve',
+              width: width,
+              onTap: () => onVote(true),
+            ),
+            const SizedBox(width: Space.sm),
+            ArtCard(
+              key: const Key('phone_vote_reject'),
+              asset: voteRejectArt,
+              label: 'Reject',
+              width: width,
+              onTap: () => onVote(false),
+            ),
+          ],
+        );
+      },
     );
   }
 }

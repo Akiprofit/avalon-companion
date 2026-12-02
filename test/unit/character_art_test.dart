@@ -31,6 +31,19 @@ void main() {
     expect(File(cardBackArt).existsSync(), isTrue);
   });
 
+  test('every vote and mission card is bundled', () {
+    for (final art in [
+      voteBackArt,
+      voteApproveArt,
+      voteRejectArt,
+      missionBackArt,
+      missionSuccessArt,
+      missionFailArt,
+    ]) {
+      expect(File(art).existsSync(), isTrue, reason: '$art is not in the bundle');
+    }
+  });
+
   test('a label that is not a character has no art', () {
     expect(cardArtFor('Merlin the Wise'), isNull);
     expect(cardArtFor(''), isNull);

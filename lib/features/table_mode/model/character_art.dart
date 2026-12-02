@@ -10,6 +10,17 @@ library;
 /// The card back, for the moments before a card is turned over.
 const String cardBackArt = 'assets/images/cards/card-back.webp';
 
+/// The backs of the two dealt cards a phone plays from.
+const String voteBackArt = 'assets/images/cards/vote-back.webp';
+const String missionBackArt = 'assets/images/cards/mission-back.webp';
+
+/// The faces a phone may play. Votes are secret until the tally; mission cards
+/// are secret until the quest resolves. Only the holder ever sees these.
+const String voteApproveArt = 'assets/images/cards/vote-approve.webp';
+const String voteRejectArt = 'assets/images/cards/vote-reject.webp';
+const String missionSuccessArt = 'assets/images/cards/mission-success.webp';
+const String missionFailArt = 'assets/images/cards/mission-fail.webp';
+
 /// The art for [character], or null when the label is not one of ours.
 ///
 /// [character] is a seat's own character label — "Merlin", "Loyal Servant of
