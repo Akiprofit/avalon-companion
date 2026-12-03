@@ -36,7 +36,7 @@ abstract final class AppTheme {
         foregroundColor: AppColors.parchment,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: AppText.sectionTitle,
+        titleTextStyle: AppText.screenTitle,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
@@ -87,7 +87,7 @@ abstract final class AppTheme {
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.gold
-              : AppColors.surfaceRaised,
+              : AppColors.surface,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(AppColors.divider),
       ),

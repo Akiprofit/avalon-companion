@@ -179,7 +179,7 @@ class _VotingScreenState extends ConsumerState<VotingScreen> {
     if (game == null) {
       return AvalonScreen(
         appBar: AppBar(
-          title: const Text('THE VOTE'),
+          title: const Text('The vote'),
           leading: IconButton(
             key: const Key('voting_back'),
             icon: const Icon(Icons.arrow_back),
@@ -216,7 +216,7 @@ class _VotingScreenState extends ConsumerState<VotingScreen> {
       padded: false,
       backgroundImage: Artwork.voting,
       appBar: AppBar(
-        title: const Text('THE VOTE'),
+        title: const Text('The vote'),
         leading: IconButton(
           key: const Key('voting_back'),
           icon: const Icon(Icons.arrow_back),

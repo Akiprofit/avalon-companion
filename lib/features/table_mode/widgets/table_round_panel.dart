@@ -64,11 +64,10 @@ class TableRoundPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'THE KING',
+                      'The King',
                       style: AppText.caption.copyWith(
-                        fontSize: 9,
-                        letterSpacing: 1.6,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
                         color: AppColors.mutedGold,
                       ),
                     ),
@@ -95,7 +94,7 @@ class TableRoundPanel extends StatelessWidget {
         Row(
           children: [
             const Expanded(
-              child: Text('THE TEAM', style: AppText.sectionTitle),
+              child: Text('The team', style: AppText.sectionTitle),
             ),
             MetaPill(
               label: teamReady

@@ -23,6 +23,12 @@ void main() {
     tester.view.physicalSize = const Size(1080, 4200);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
+    // The team proposal shows an eight-second undo bar. Let its clock run out
+    // before the binding checks that no timers outlived the tree.
+    addTearDown(() async {
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+    });
 
     await tester.pumpWidget(
       ProviderScope(

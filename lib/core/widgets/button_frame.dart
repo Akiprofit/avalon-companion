@@ -5,10 +5,10 @@ import '../theme/app_metrics.dart';
 
 /// The surface shared by every app button.
 ///
-/// One place for the things a button should never get wrong: the gradient
-/// face, the hairline along its edge, the catch of light on the top edge, and a
-/// press that sinks it a hair and ripples in gold. Each button only chooses its
-/// own colours and content.
+/// One place for the things a button should never get wrong: a flat face, the
+/// hairline along its edge, the catch of light on the top edge, and a press
+/// that sinks it a hair and ripples in neutral light. Each button only chooses
+/// its own colour and content.
 ///
 /// There is deliberately no drop shadow. The face is drawn as part of the
 /// artwork rather than floating over it, and a halo that cannot be seen against
@@ -18,7 +18,7 @@ class ButtonFrame extends StatefulWidget {
     super.key,
     required this.child,
     required this.onTap,
-    required this.gradient,
+    required this.color,
     required this.borderColor,
     this.enabled = true,
     this.inkKey,
@@ -31,7 +31,7 @@ class ButtonFrame extends StatefulWidget {
 
   final Widget child;
   final VoidCallback? onTap;
-  final Gradient gradient;
+  final Color color;
   final Color borderColor;
   final bool enabled;
 
@@ -71,7 +71,7 @@ class _ButtonFrameState extends State<ButtonFrame> {
           curve: Curves.easeOut,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: widget.gradient,
+              color: widget.color,
               borderRadius: corners,
               border: Border.all(color: widget.borderColor),
             ),
@@ -90,7 +90,7 @@ class _ButtonFrameState extends State<ButtonFrame> {
                     onTap: widget.enabled ? widget.onTap : null,
                     onHighlightChanged: (value) =>
                         setState(() => _pressed = value),
-                    splashColor: AppColors.goldOverlay,
+                    splashColor: AppColors.hairline,
                     highlightColor: AppColors.goldOverlay,
                     child: Padding(
                       padding: padding,

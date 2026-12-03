@@ -194,7 +194,7 @@ class _QuestResolutionScreenState extends ConsumerState<QuestResolutionScreen> {
 
     if (game == null) {
       return AvalonScreen(
-        appBar: AppBar(title: const Text('QUEST RESOLUTION')),
+        appBar: AppBar(title: const Text('Quest resolution')),
         backgroundImage: Artwork.missionResults,
         child: Center(
           child: Column(
@@ -237,7 +237,7 @@ class _QuestResolutionScreenState extends ConsumerState<QuestResolutionScreen> {
       padded: false,
       backgroundImage: Artwork.missionResults,
       appBar: AppBar(
-        title: const Text('QUEST RESOLUTION'),
+        title: const Text('Quest resolution'),
         leading: IconButton(
           key: const Key('quest_back'),
           icon: const Icon(Icons.arrow_back),
@@ -333,7 +333,7 @@ class _QuestResolutionScreenState extends ConsumerState<QuestResolutionScreen> {
                       child: CounterStepper(
                         key: const Key('quest_success'),
                         keyPrefix: 'quest_success',
-                        label: 'SUCCESS',
+                        label: 'Success',
                         icon: Icons.shield_outlined,
                         tone: AppColors.success,
                         value: _success,
@@ -350,7 +350,7 @@ class _QuestResolutionScreenState extends ConsumerState<QuestResolutionScreen> {
                       child: CounterStepper(
                         key: const Key('quest_fail'),
                         keyPrefix: 'quest_fail',
-                        label: 'FAIL',
+                        label: 'Fail',
                         icon: Icons.dangerous_outlined,
                         tone: AppColors.danger,
                         value: _fail,
@@ -416,13 +416,13 @@ class _QuestResolutionScreenState extends ConsumerState<QuestResolutionScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      _Score(label: 'GOOD', value: game.questSuccesses),
+                      _Score(label: 'Good', value: game.questSuccesses),
                       Container(
                         width: 1,
                         height: 40,
                         color: AppColors.divider,
                       ),
-                      _Score(label: 'EVIL', value: game.questFailures),
+                      _Score(label: 'Evil', value: game.questFailures),
                     ],
                   ),
                 ),
@@ -449,7 +449,7 @@ class _Score extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppText.caption.copyWith(letterSpacing: 2),
+          style: AppText.caption,
         ),
         const SizedBox(height: Space.xxs),
         Text('$value', style: AppText.numeral.copyWith(fontSize: 28)),

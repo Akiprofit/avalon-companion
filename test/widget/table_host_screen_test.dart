@@ -164,12 +164,12 @@ void main() {
     final ana = transport.accept();
     ana.phone.send(HelloMessage(code: code, name: 'Ana').encode());
     await tester.pumpAndSettle();
-    expect(find.text('CONNECTED'), findsOneWidget);
+    expect(find.text('Connected'), findsOneWidget);
 
     await ana.phone.vanish();
     await tester.pumpAndSettle();
 
-    expect(find.text('AWAY'), findsOneWidget);
+    expect(find.text('Away'), findsOneWidget);
     expect(find.text('1 of 14'), findsOneWidget);
 
     final release = find.byTooltip('Release seat');
@@ -461,7 +461,7 @@ void main() {
     // announces the new King before anyone may choose a team.
     await tapAdvance();
     expect(find.byKey(const Key('table_king_announcement')), findsOneWidget);
-    expect(find.text('THE NEW KING'), findsOneWidget);
+    expect(find.text('The new King'), findsOneWidget);
     expect(find.byKey(const Key('table_king_name')), findsOneWidget);
 
     // The whole announcement, Continue included, must be on the glass without

@@ -124,11 +124,10 @@ class TableVerdictBanner extends StatelessWidget {
         ),
       ),
       child: Text(
-        good ? 'GOOD WINS' : 'EVIL WINS',
+        good ? 'Good wins' : 'Evil wins',
         key: const Key('table_verdict'),
         style: AppText.sectionTitle.copyWith(
           color: good ? AppColors.questSuccess : AppColors.questFail,
-          letterSpacing: 3,
         ),
         textAlign: TextAlign.center,
       ),

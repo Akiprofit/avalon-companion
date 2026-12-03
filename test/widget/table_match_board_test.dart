@@ -83,7 +83,6 @@ void main() {
             room: room(game),
             onClose: () {},
             onRelease: (_) {},
-            onDeal: () {},
             onAdvance: onAdvance ?? () {},
             onSkipLady: () {},
             onHome: () {},
@@ -178,7 +177,7 @@ void main() {
       ),
     );
 
-    expect(find.text('GOOD WINS'), findsOneWidget);
+    expect(find.text('Good wins'), findsOneWidget);
     expect(
       find.text('The Assassin named the wrong player. Good wins.'),
       findsOneWidget,
@@ -246,7 +245,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('table_king_announcement')), findsOneWidget);
-    expect(find.text('THE NEW KING'), findsOneWidget);
+    expect(find.text('The new King'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('table_king_name'))).data,
       'Bo',
@@ -289,7 +288,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('table_vote_banner')), findsOneWidget);
-    expect(find.text('TEAM APPROVED'), findsOneWidget);
+    expect(find.text('Team approved'), findsOneWidget);
     expect(find.text('4 approved · 1 rejected'), findsOneWidget);
   });
 
@@ -299,7 +298,7 @@ void main() {
       match(phase: TablePhase.votingResult, approve: 2, reject: 3),
     );
 
-    expect(find.text('TEAM REJECTED'), findsOneWidget);
+    expect(find.text('Team rejected'), findsOneWidget);
     expect(find.text('2 approved · 3 rejected'), findsOneWidget);
   });
 
@@ -321,8 +320,7 @@ void main() {
                 room: room(game),
                 onClose: () {},
                 onRelease: (_) {},
-                onDeal: () {},
-                onAdvance: () {},
+                    onAdvance: () {},
                 onSkipLady: () {},
                 onHome: () {},
               );
@@ -382,15 +380,15 @@ void main() {
 
       expect(
         tester.widget<Text>(find.byKey(const Key('quest_status_1'))).data,
-        'HELD',
+        'Held',
       );
       expect(
         tester.widget<Text>(find.byKey(const Key('quest_status_2'))).data,
-        'IN PLAY',
+        'In play',
       );
       expect(
         tester.widget<Text>(find.byKey(const Key('quest_status_4'))).data,
-        'LOCKED',
+        'Locked',
       );
 
       final live = _borderWidth(tester, 2);

@@ -4,7 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_metrics.dart';
 import '../theme/app_text.dart';
 
-/// Cinzel small-caps group heading with an optional trailing action.
+/// A quiet group heading with an optional trailing action.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -25,7 +25,7 @@ class SectionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              title.toUpperCase(),
+              title,
               style: AppText.sectionTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -38,7 +38,8 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Small pill used for counts and inline meta, e.g. "3 of 5".
+/// Quiet inline meta, e.g. "3 of 5". A hairline keeps it attached to the line
+/// it belongs to without turning every count into a badge.
 class MetaPill extends StatelessWidget {
   const MetaPill({
     super.key,
@@ -57,11 +58,16 @@ class MetaPill extends StatelessWidget {
         vertical: Space.xxs,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceRaised,
         borderRadius: BorderRadius.circular(Radii.chip),
         border: Border.all(color: AppColors.divider),
       ),
-      child: Text(label, style: AppText.caption.copyWith(color: color)),
+      child: Text(
+        label,
+        style: AppText.caption.copyWith(
+          color: color,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
     );
   }
 }

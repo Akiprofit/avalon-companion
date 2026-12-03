@@ -38,8 +38,8 @@ void main() {
   testWidgets('the manual opens on the rules, not the app', (tester) async {
     await pumpManual(tester);
 
-    expect(find.text('HOW TO PLAY'), findsOneWidget);
-    expect(find.text('BEFORE YOU BEGIN'), findsOneWidget);
+    expect(find.text('How to play'), findsOneWidget);
+    expect(find.text('Before you begin'), findsOneWidget);
     expect(find.textContaining('five to ten players'), findsOneWidget);
     expect(
       find.textContaining('never asks who holds which card'),
@@ -52,10 +52,10 @@ void main() {
   ) async {
     await pumpManual(tester);
 
-    await scrollTo(tester, find.text('SET UP THE TABLE'));
+    await scrollTo(tester, find.text('Set up the table'));
     expect(find.textContaining('Seat 1 is the first leader'), findsOneWidget);
 
-    await scrollTo(tester, find.text('THE NIGHT'));
+    await scrollTo(tester, find.text('The night'));
     expect(
       find.textContaining('Every evil player except Oberon'),
       findsOneWidget,
@@ -65,7 +65,7 @@ void main() {
       findsOneWidget,
     );
 
-    await scrollTo(tester, find.text('TEAM SIZE'));
+    await scrollTo(tester, find.text('Team size'));
     expect(find.text('Q5'), findsOneWidget);
     // 5 players, quest 1: a two-seat team; quest 5: three seats.
     expect(find.text('2'), findsWidgets);
@@ -75,7 +75,7 @@ void main() {
   testWidgets('every rule the app enforces is stated', (tester) async {
     await pumpManual(tester);
 
-    await scrollTo(tester, find.text('RULES THAT CATCH PEOPLE OUT'));
+    await scrollTo(tester, find.text('Rules that catch people out'));
     expect(
       find.textContaining('Five rejected proposals in a row'),
       findsOneWidget,
@@ -86,10 +86,10 @@ void main() {
     );
     expect(find.textContaining('strict majority'), findsWidgets);
 
-    await scrollTo(tester, find.text('THE FINAL ACCUSATION'));
+    await scrollTo(tester, find.text('The final accusation'));
     expect(find.textContaining('names one player as Merlin'), findsOneWidget);
 
-    await scrollTo(tester, find.text('HOW TO WIN'));
+    await scrollTo(tester, find.text('How to win'));
     expect(
       find.textContaining('keeping Merlin alive through the accusation'),
       findsOneWidget,

@@ -10,6 +10,7 @@ import '../core/theme/app_metrics.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_text.dart';
 import '../core/theme/artwork.dart';
+import '../core/widgets/avalon_seal.dart';
 import '../core/widgets/cinematic_background.dart';
 
 /// Screen 01 — short, elegant opening that hands over to Home.
@@ -65,16 +66,16 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _Seal(),
+                      const AvalonSeal(size: 184),
                       const SizedBox(height: Space.xl),
                       const Text('AVALON', style: AppText.display),
                       const SizedBox(height: Space.xs),
                       Text(
                         'COMPANION',
                         style: AppText.caption.copyWith(
-                          letterSpacing: 6,
+                          letterSpacing: 3.5,
                           color: AppColors.mutedGold,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -115,46 +116,3 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 }
 
-/// Shield seal with the same quiet gold aura as the home screen.
-class _Seal extends StatelessWidget {
-  const _Seal();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 184,
-      height: 184,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColors.gold.withValues(alpha: 0.18),
-                  AppColors.gold.withValues(alpha: 0),
-                ],
-              ),
-            ),
-            child: const SizedBox.expand(),
-          ),
-          Container(
-            width: 108,
-            height: 108,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
-              color: AppColors.surface,
-            ),
-            child: const Icon(
-              Icons.shield_moon_outlined,
-              size: 52,
-              color: AppColors.lightGold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

@@ -186,7 +186,7 @@ void main() {
     testWidgets('every seated player takes part in the draw', (tester) async {
       await pumpToLordWheel(tester);
 
-      expect(find.text('CHOOSE THE LORD'), findsOneWidget);
+      expect(find.text('Choose the Lord'), findsWidgets);
       expect(find.byKey(const Key('lord_spin')), findsOneWidget);
       for (final name in ['Ann', 'Ben', 'Cara', 'Dev', 'Eli']) {
         expect(find.text(name), findsWidgets, reason: '$name must be on the wheel');
@@ -201,7 +201,7 @@ void main() {
       await tester.tap(find.byKey(const Key('lord_spin')));
       await tester.pumpAndSettle();
 
-      expect(find.text('THE LORD HAS BEEN CHOSEN'), findsOneWidget);
+      expect(find.text('The Lord has been chosen'), findsOneWidget);
       final revealed = tester.widget<Text>(
         find.byKey(const Key('lord_result_name')),
       );

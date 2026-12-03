@@ -152,7 +152,7 @@ class _CollapsedDock extends StatelessWidget {
                       children: [
                         const Expanded(
                           child: Text(
-                            'THE NARRATOR',
+                            'The narrator',
                             style: AppText.sectionTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -254,7 +254,7 @@ class _ExpandedDock extends StatelessWidget {
             Row(
               children: [
                 const Expanded(
-                  child: Text('THE NARRATOR', style: AppText.sectionTitle),
+                  child: Text('The narrator', style: AppText.sectionTitle),
                 ),
                 if (current != null)
                   Text(
@@ -277,9 +277,8 @@ class _ExpandedDock extends StatelessWidget {
               _EmptyNarrator(canBegin: canBegin, onBeginNight: onBeginNight)
             else ...[
               Text(
-                current.heading.toUpperCase(),
+                current.heading,
                 style: AppText.sectionTitle.copyWith(
-                  letterSpacing: 2,
                   color: AppColors.mutedGold,
                 ),
               ),

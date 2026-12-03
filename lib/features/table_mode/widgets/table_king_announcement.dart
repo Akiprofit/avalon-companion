@@ -103,9 +103,9 @@ class TableKingAnnouncement extends StatelessWidget {
         ),
         const SizedBox(height: Space.xxs),
         Text(
-          'THE NEW KING',
+          'The new King',
           key: const Key('table_king_eyebrow'),
-          style: AppText.sectionTitle.copyWith(letterSpacing: 4),
+          style: AppText.sectionTitle.copyWith(color: AppColors.mutedGold),
           textAlign: textAlign,
         ),
         const SizedBox(height: Space.xs),

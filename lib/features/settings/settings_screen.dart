@@ -56,7 +56,7 @@ class SettingsScreen extends ConsumerWidget {
     final controller = ref.read(settingsProvider.notifier);
 
     return AvalonScreen(
-      appBar: AppBar(title: const Text('SETTINGS')),
+      appBar: AppBar(title: const Text('Settings')),
       backgroundImage: Artwork.settings,
       padded: false,
       capBottom: false,
@@ -799,7 +799,7 @@ class _LockedSettings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AvalonScreen(
-      appBar: AppBar(title: const Text('SETTINGS')),
+      appBar: AppBar(title: const Text('Settings')),
       backgroundImage: Artwork.settings,
       capBottom: false,
       bottom: AvalonBottomNavigation(

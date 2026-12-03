@@ -32,7 +32,6 @@ class TableMatchBoard extends StatefulWidget {
     required this.room,
     required this.onClose,
     required this.onRelease,
-    required this.onDeal,
     required this.onAdvance,
     required this.onSkipLady,
     required this.onHome,
@@ -41,7 +40,6 @@ class TableMatchBoard extends StatefulWidget {
   final RoomState room;
   final VoidCallback onClose;
   final ValueChanged<Seat> onRelease;
-  final VoidCallback onDeal;
   final VoidCallback onAdvance;
   final VoidCallback onSkipLady;
   final VoidCallback onHome;
@@ -86,7 +84,6 @@ class _TableMatchBoardState extends State<TableMatchBoard> {
           game: game,
           seats: widget.room.seats,
           dense: dense,
-          onDeal: widget.onDeal,
           onAdvance: widget.onAdvance,
           onSkipLady: widget.onSkipLady,
           onHome: widget.onHome,
@@ -178,8 +175,8 @@ class _MatchHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'THE MATCH',
-                style: AppText.sectionTitle.copyWith(letterSpacing: 4),
+                'The match',
+                style: AppText.sectionTitle,
               ),
               Text(
                 'Room ${room.code}',
@@ -212,7 +209,6 @@ class _QuestBoard extends StatelessWidget {
     required this.game,
     required this.seats,
     required this.dense,
-    required this.onDeal,
     required this.onAdvance,
     required this.onSkipLady,
     required this.onHome,
@@ -221,7 +217,6 @@ class _QuestBoard extends StatelessWidget {
   final GameSnapshot game;
   final List<Seat> seats;
   final bool dense;
-  final VoidCallback onDeal;
   final VoidCallback onAdvance;
   final VoidCallback onSkipLady;
   final VoidCallback onHome;
@@ -280,13 +275,6 @@ class _QuestBoard extends StatelessWidget {
             ],
             if (!game.dealt) ...[
               const SizedBox(height: Space.md),
-              PrimaryButton(
-                key: const Key('table_host_deal'),
-                label: 'Deal the cards',
-                icon: Icons.style_outlined,
-                onPressed: onDeal,
-              ),
-              const SizedBox(height: Space.xs),
               Text(
                 'Each phone sees only its own card. Nothing is shown here.',
                 style: AppText.caption,

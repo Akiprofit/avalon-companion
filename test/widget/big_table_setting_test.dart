@@ -142,7 +142,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('setup_continue')));
     await tester.pumpAndSettle();
-    expect(find.text('PREPARATION'), findsOneWidget);
+    expect(find.text('Preparation'), findsOneWidget);
     expect(find.text('14 players are seated.'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('preparation_begin')));

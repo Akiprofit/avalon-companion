@@ -74,6 +74,11 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
             isNight: runningRoom.game.phase == TablePhase.narration,
           )
         : null;
+    // Before the deal the one thing the board needs is the deal itself, so it
+    // sits in the fixed action bar instead of below the fold on a short window.
+    final dealBar = runningRoom != null && !runningRoom.game.dealt
+        ? _DealBar(onDeal: _dealCards)
+        : null;
 
     return AvalonScreen(
       contentWidth: runningRoom == null
@@ -84,7 +89,7 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
       // Once the cards are out the board is the whole task. The narrator keeps
       // its transport under the board rather than over it, and the lobby's QR
       // panel is gone.
-      bottom: narrator,
+      bottom: narrator ?? dealBar,
       child: switch (state) {
         TableHostIdle() ||
         TableHostStarting() => const LoadingState(label: 'Opening the room…'),
@@ -98,7 +103,6 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
             room: room,
             onClose: _closeRoom,
             onRelease: _releaseSeat,
-            onDeal: _dealCards,
             onAdvance: _advance,
             onSkipLady: _skipLady,
             onHome: () => context.goNamed(RouteNames.home),
@@ -218,7 +222,16 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
     );
     if (!confirmed || !mounted) return;
 
-    ref.read(tableHostControllerProvider.notifier).distributeCharacters();
+    final dealt = ref
+        .read(tableHostControllerProvider.notifier)
+        .distributeCharacters();
+    if (!dealt && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('The cards are already out, or the table is not ready.'),
+        ),
+      );
+    }
   }
 
   Future<void> _releaseSeat(Seat seat) async {
@@ -232,6 +245,53 @@ class _TableHostScreenState extends ConsumerState<TableHostScreen> {
     );
     if (!confirmed || !mounted) return;
     ref.read(tableHostControllerProvider.notifier).releaseSeat(seat.number);
+  }
+}
+
+/// The fixed bar that holds the one action the board needs before the deal.
+///
+/// It lives under the scroll rather than inside it: on a short tablet window
+/// the card button used to sit at the fold, and the table should never have to
+/// hunt for it.
+class _DealBar extends StatelessWidget {
+  const _DealBar({required this.onDeal});
+
+  final VoidCallback onDeal;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.backgroundSecondary,
+        border: Border(top: BorderSide(color: AppColors.divider)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.screenPadding,
+          Space.sm,
+          Space.screenPadding,
+          Space.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PrimaryButton(
+              key: const Key('table_host_deal'),
+              label: 'Deal the cards',
+              icon: Icons.style_outlined,
+              onPressed: onDeal,
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              'Each phone sees only its own card. Nothing is shown here.',
+              style: AppText.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -371,8 +431,8 @@ class _JoinColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'TABLET MODE',
-          style: AppText.sectionTitle.copyWith(letterSpacing: 4),
+          'Tablet mode',
+          style: AppText.sectionTitle.copyWith(color: AppColors.mutedGold),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: Space.md),

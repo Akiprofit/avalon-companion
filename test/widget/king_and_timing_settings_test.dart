@@ -175,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('lord_spin')), findsOneWidget);
-    expect(find.text('THE LORD HAS BEEN CHOSEN'), findsNothing);
+    expect(find.text('The Lord has been chosen'), findsNothing);
   });
 
   testWidgets('the automatic wheel lands without a tap', (tester) async {
@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('lord_spin')), findsNothing);
-    expect(find.text('THE LORD HAS BEEN CHOSEN'), findsOneWidget);
+    expect(find.text('The Lord has been chosen'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('lord_continue')));
     await tester.pumpAndSettle();
@@ -229,7 +229,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(gameSessionProvider)!.phase, Phase.lordSelection);
-    expect(find.text('CHOOSE THE LORD'), findsOneWidget);
+    expect(find.text('Choose the Lord'), findsWidgets);
 
     await tester.tap(find.byKey(const Key('lord_spin')));
     await tester.pumpAndSettle();

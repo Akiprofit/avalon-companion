@@ -36,6 +36,8 @@ abstract final class Artwork {
   static const missionResults = stoneCastle;
   static const assassination = excalibur;
   static const results = avalon;
-  static const history = forest;
-  static const settings = forest;
+  // The forest plate reads green through any veil; history and settings use
+  // the warm stone plate so the chrome stays on the ink ramp.
+  static const history = stoneCastle;
+  static const settings = stoneCastle;
 }

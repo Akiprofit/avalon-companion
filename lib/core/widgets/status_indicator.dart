@@ -47,13 +47,12 @@ class StatusIndicator extends StatelessWidget {
           const SizedBox(width: Space.xs),
           Flexible(
             child: Text(
-              label.toUpperCase(),
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppText.caption.copyWith(
                 color: color,
-                letterSpacing: 1.1,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),

@@ -47,7 +47,7 @@ void main() {
     routerOf(tester).goNamed(RouteNames.settings);
     await tester.pumpAndSettle();
 
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.text('Settings'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -56,6 +56,8 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     await pumpApp(tester, size: const Size(720, 1560), dpr: 2.0);
+    await tester.ensureVisible(find.byKey(const Key('home_new_game')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('home_new_game')));
     await tester.pumpAndSettle();
     for (var seat = 0; seat < 5; seat++) {
@@ -78,7 +80,7 @@ void main() {
     routerOf(tester).goNamed(RouteNames.settings);
     await tester.pumpAndSettle();
     expect(find.text('Settings are locked'), findsOneWidget);
-    expect(find.text('GENERAL'), findsNothing);
+    expect(find.text('General'), findsNothing);
 
     await tester.tap(find.byKey(const Key('settings_unlock')));
     await tester.pumpAndSettle();
@@ -91,7 +93,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('mc_pin_field')), '1234');
     await tester.tap(find.text('Unlock'));
     await tester.pumpAndSettle();
-    expect(find.text('GENERAL'), findsOneWidget);
+    expect(find.text('General'), findsOneWidget);
     expect(find.text('Sound effects'), findsOneWidget);
   });
 
@@ -101,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Settings are locked'), findsNothing);
-    expect(find.text('GENERAL'), findsOneWidget);
+    expect(find.text('General'), findsOneWidget);
 
     // The screen grew past one viewport; scroll until the security card shows.
     for (var i = 0; i < 12; i++) {

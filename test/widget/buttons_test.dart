@@ -1,3 +1,4 @@
+import 'package:avalon_companion/core/theme/app_colors.dart';
 import 'package:avalon_companion/core/theme/app_theme.dart';
 import 'package:avalon_companion/core/widgets/danger_button.dart';
 import 'package:avalon_companion/core/widgets/primary_button.dart';
@@ -151,9 +152,10 @@ void main() {
     );
     expect(
       decoration.gradient,
-      isNotNull,
-      reason: 'the face is still lit rather than a flat block',
+      isNull,
+      reason: 'one flat gold face keeps the board the only lit thing',
     );
+    expect(decoration.color, AppColors.gold);
   });
 
   testWidgets('the outline and destructive actions share the same face', (

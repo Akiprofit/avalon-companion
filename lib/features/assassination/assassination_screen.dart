@@ -79,7 +79,7 @@ class _AssassinationScreenState extends ConsumerState<AssassinationScreen> {
     final game = ref.watch(gameSessionProvider);
     if (game == null || game.phase != Phase.assassination) {
       return AvalonScreen(
-        appBar: AppBar(title: const Text('THE ASSASSINATION')),
+        appBar: AppBar(title: const Text('The accusation')),
         backgroundImage: Artwork.assassination,
         child: Center(
           child: Column(
@@ -107,7 +107,7 @@ class _AssassinationScreenState extends ConsumerState<AssassinationScreen> {
       padded: false,
       backgroundImage: Artwork.assassination,
       appBar: AppBar(
-        title: const Text('THE ASSASSINATION'),
+        title: const Text('The accusation'),
         leading: IconButton(
           key: const Key('assassination_back'),
           icon: const Icon(Icons.arrow_back),
@@ -171,7 +171,7 @@ class _AssassinationScreenState extends ConsumerState<AssassinationScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'GOOD HAS COMPLETED THREE QUESTS.',
+                        'Good has completed three quests',
                         style: AppText.screenTitle.copyWith(
                           color: AppColors.lightGold,
                           height: 1.35,

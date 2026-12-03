@@ -12,7 +12,7 @@ abstract final class NightScript {
   static const closeEyes = NarrationInstruction(
     id: 'night.close_eyes',
     phase: Phase.night,
-    heading: 'THE NIGHT BEGINS',
+    heading: 'The night begins',
     english: 'Everyone, close your eyes and place one fist on the table.',
     filipino: 'Pumikit ang lahat at ilagay ang isang kamao sa mesa.',
     pauseAfter: Duration(milliseconds: 1200),
@@ -21,7 +21,7 @@ abstract final class NightScript {
   static const evilWake = NarrationInstruction(
     id: 'night.evil.wake',
     phase: Phase.night,
-    heading: 'MINIONS OF MORDRED',
+    heading: 'Minions of Mordred',
     english: 'Minions of Mordred, open your eyes.',
     filipino: 'Mga alagad ni Mordred, imulat ang mga mata.',
     requiresCharacters: ['evil'],
@@ -31,7 +31,7 @@ abstract final class NightScript {
   static const evilLook = NarrationInstruction(
     id: 'night.evil.look',
     phase: Phase.night,
-    heading: 'MINIONS OF MORDRED',
+    heading: 'Minions of Mordred',
     english: 'Look around and recognise the others who serve the darkness.',
     filipino: 'Tumingin sa paligid at kilalanin ang ibang nasa dilim.',
     requiresCharacters: ['evil'],
@@ -41,7 +41,7 @@ abstract final class NightScript {
   static const evilLookOberon = NarrationInstruction(
     id: 'night.evil.look_oberon',
     phase: Phase.night,
-    heading: 'MINIONS OF MORDRED',
+    heading: 'Minions of Mordred',
     english:
         'Look around and recognise the others who serve the darkness — '
         'except those who keep to themselves.',
@@ -55,7 +55,7 @@ abstract final class NightScript {
   static const evilSleep = NarrationInstruction(
     id: 'night.evil.sleep',
     phase: Phase.night,
-    heading: 'MINIONS OF MORDRED',
+    heading: 'Minions of Mordred',
     english: 'Minions of Mordred, close your eyes.',
     filipino: 'Mga alagad ni Mordred, pumikit.',
     requiresCharacters: ['evil'],
@@ -65,7 +65,7 @@ abstract final class NightScript {
   static const merlinWake = NarrationInstruction(
     id: 'night.merlin.wake',
     phase: Phase.night,
-    heading: 'MERLIN',
+    heading: 'Merlin',
     english: 'Merlin, open your eyes.',
     filipino: 'Merlin, imulat ang mga mata.',
     requiresCharacters: ['Merlin'],
@@ -75,7 +75,7 @@ abstract final class NightScript {
   static const merlinLook = NarrationInstruction(
     id: 'night.merlin.look',
     phase: Phase.night,
-    heading: 'MERLIN',
+    heading: 'Merlin',
     english:
         'Players who serve evil, raise your thumb. Merlin, look and remember '
         'them.',
@@ -89,7 +89,7 @@ abstract final class NightScript {
   static const merlinLookMordred = NarrationInstruction(
     id: 'night.merlin.look_mordred',
     phase: Phase.night,
-    heading: 'MERLIN',
+    heading: 'Merlin',
     english:
         'Players who serve evil, raise your thumb. Merlin, look and remember '
         'them — one among them stays hidden from you.',
@@ -103,7 +103,7 @@ abstract final class NightScript {
   static const merlinSleep = NarrationInstruction(
     id: 'night.merlin.sleep',
     phase: Phase.night,
-    heading: 'MERLIN',
+    heading: 'Merlin',
     english: 'Thumbs down. Merlin, close your eyes.',
     filipino: 'Ibaba ang hinlalaki. Merlin, pumikit.',
     requiresCharacters: ['Merlin'],
@@ -113,7 +113,7 @@ abstract final class NightScript {
   static const percivalWake = NarrationInstruction(
     id: 'night.percival.wake',
     phase: Phase.night,
-    heading: 'PERCIVAL',
+    heading: 'Percival',
     english: 'Percival, open your eyes.',
     filipino: 'Percival, imulat ang mga mata.',
     requiresCharacters: ['Percival'],
@@ -123,7 +123,7 @@ abstract final class NightScript {
   static const percivalLook = NarrationInstruction(
     id: 'night.percival.look',
     phase: Phase.night,
-    heading: 'PERCIVAL',
+    heading: 'Percival',
     english:
         'Two thumbs are raised. One is Merlin, one is Morgana. You do not know '
         'which.',
@@ -137,7 +137,7 @@ abstract final class NightScript {
   static const percivalLookAlone = NarrationInstruction(
     id: 'night.percival.look_alone',
     phase: Phase.night,
-    heading: 'PERCIVAL',
+    heading: 'Percival',
     english: 'One thumb is raised. That is Merlin.',
     filipino: 'Isang hinlalaki ang nakataas. Iyon si Merlin.',
     requiresCharacters: ['Percival'],
@@ -147,7 +147,7 @@ abstract final class NightScript {
   static const percivalSleep = NarrationInstruction(
     id: 'night.percival.sleep',
     phase: Phase.night,
-    heading: 'PERCIVAL',
+    heading: 'Percival',
     english: 'Thumbs down. Percival, close your eyes.',
     filipino: 'Ibaba ang hinlalaki. Percival, pumikit.',
     requiresCharacters: ['Percival'],
@@ -157,7 +157,7 @@ abstract final class NightScript {
   static const end = NarrationInstruction(
     id: 'night.end',
     phase: Phase.night,
-    heading: 'DAYBREAK',
+    heading: 'Daybreak',
     english: 'Everyone, open your eyes. The game begins.',
     filipino: 'Imulat ng lahat ang mga mata. Magsisimula na ang laro.',
     pauseAfter: Duration(milliseconds: 800),

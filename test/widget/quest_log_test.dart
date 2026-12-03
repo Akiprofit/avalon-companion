@@ -80,7 +80,7 @@ void main() {
     playQuest(container, team: [1, 2], fails: 1);
     await openDashboard(tester);
 
-    expect(find.text('THE QUESTS'), findsOneWidget);
+    expect(find.text('The quests'), findsOneWidget);
     expect(find.text('Quest 1 · lost'), findsOneWidget);
     expect(find.text('Ann, Ben'), findsOneWidget);
     expect(find.text('Seats 1, 2'), findsOneWidget);
@@ -93,7 +93,7 @@ void main() {
     startMatch(tester);
     await openDashboard(tester);
 
-    expect(find.text('THE QUESTS'), findsOneWidget);
+    expect(find.text('The quests'), findsOneWidget);
     expect(
       find.text('Quest 1 · won'),
       findsNothing,

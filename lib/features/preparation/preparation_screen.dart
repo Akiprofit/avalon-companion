@@ -28,7 +28,7 @@ class PreparationScreen extends ConsumerWidget {
     final composition = draft.composition;
 
     return AvalonScreen(
-      appBar: AppBar(title: const Text('PREPARATION')),
+      appBar: AppBar(title: const Text('Preparation')),
       backgroundImage: Artwork.preparation,
       showBackButton: true,
       onBack: () => context.goNamed(RouteNames.setup),
@@ -64,7 +64,7 @@ class PreparationScreen extends ConsumerWidget {
         ),
         children: [
           const Text(
-            'THE ROUND TABLE',
+            'Round table',
             style: AppText.screenTitle,
             textAlign: TextAlign.center,
           ),

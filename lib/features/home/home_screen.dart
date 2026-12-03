@@ -11,6 +11,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/theme/artwork.dart';
 import '../../core/widgets/avalon_bottom_navigation.dart';
 import '../../core/widgets/avalon_screen.dart';
+import '../../core/widgets/avalon_seal.dart';
 import '../../core/widgets/gold_divider.dart';
 import '../../core/widgets/medieval_card.dart';
 import '../../core/widgets/primary_button.dart';
@@ -50,23 +51,26 @@ class HomeScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: Space.lg),
-            const _HomeEmblem(),
+            const SizedBox(height: Space.md),
+            const AvalonSeal(),
             const SizedBox(height: Space.md),
             Text(
               'AVALON',
-              style: AppText.display.copyWith(fontSize: 34, letterSpacing: 9),
+              style: AppText.display.copyWith(fontSize: 36, letterSpacing: 5),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: Space.xxs),
             Text(
               'COMPANION',
-              style: AppText.sectionTitle.copyWith(letterSpacing: 6),
+              style: AppText.sectionTitle.copyWith(
+                letterSpacing: 3.5,
+                color: AppColors.mutedGold,
+              ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: Space.xs),
+            const SizedBox(height: Space.sm),
             Text(
-              'Game Master for the physical game',
+              'The Game Master\'s companion for the physical game',
               style: AppText.caption.copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
             ),
@@ -118,7 +122,7 @@ class HomeScreen extends ConsumerWidget {
                     top: Space.xs,
                     left: Space.xxs,
                   ),
-                  child: Text('No match in progress.', style: AppText.caption),
+                  child: Text('No match in progress', style: AppText.caption),
                 )
               else
                 Padding(
@@ -157,50 +161,6 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeEmblem extends StatelessWidget {
-  const _HomeEmblem();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 168,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Soft gold aura — the only glow on the screen.
-          Container(
-            width: 168,
-            height: 168,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  AppColors.gold.withValues(alpha: 0.16),
-                  AppColors.gold.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            width: 92,
-            height: 92,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.gold.withValues(alpha: 0.55)),
-            ),
-            child: const Icon(
-              Icons.shield_moon_outlined,
-              size: 44,
-              color: AppColors.lightGold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ContinueCard extends StatelessWidget {
   const _ContinueCard({required this.game, required this.onTap});
 
@@ -226,11 +186,10 @@ class _ContinueCard extends StatelessWidget {
               const SizedBox(width: Space.xs),
               Expanded(
                 child: Text(
-                  'MATCH IN PROGRESS',
+                  'Match in progress',
                   style: AppText.caption.copyWith(
                     color: AppColors.mutedGold,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1.5,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -288,7 +247,7 @@ class _HomeAction extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppColors.gold),
+          Icon(icon, size: 20, color: AppColors.textSecondary),
           const SizedBox(width: Space.sm),
           Expanded(
             child: Column(

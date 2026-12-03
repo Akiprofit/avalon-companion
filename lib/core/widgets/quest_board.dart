@@ -47,10 +47,7 @@ class QuestBoard extends StatelessWidget {
             child: Text(
               'Fails req: 2',
               key: const Key('quest_fails_required'),
-              style: AppText.caption.copyWith(
-                color: AppColors.mutedGold,
-                letterSpacing: 0.6,
-              ),
+              style: AppText.caption.copyWith(color: AppColors.mutedGold),
             ),
           ),
         ],
@@ -163,9 +160,13 @@ class _QuestRunRow extends StatelessWidget {
                     children: [
                       Icon(icon, size: 16, color: color),
                       const SizedBox(width: Space.xxs),
-                      Text(
-                        'Quest ${run.questNumber} · $outcome',
-                        style: AppText.bodyStrong.copyWith(color: color),
+                      Expanded(
+                        child: Text(
+                          'Quest ${run.questNumber} · $outcome',
+                          style: AppText.bodyStrong.copyWith(color: color),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
@@ -238,7 +239,7 @@ class _ResultBanner extends StatelessWidget {
                         ),
                         const SizedBox(width: Space.xs),
                         Text(
-                          good ? 'GOOD WINS' : 'EVIL WINS',
+                          good ? 'Good wins' : 'Evil wins',
                           style: AppText.sectionTitle.copyWith(color: tone),
                         ),
                         const SizedBox(width: Space.sm),

@@ -51,25 +51,37 @@ class TableVoteTrack extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.gavel_rounded,
-                  size: dense ? 12 : 14,
-                  color: warning ? AppColors.questFailRim : AppColors.gold,
-                ),
-                const SizedBox(width: Space.xs),
-                Expanded(
-                  child: Text(
-                    'REJECTED TEAMS',
-                    style: AppText.sectionTitle.copyWith(
-                      fontSize: dense ? 10 : 11,
-                      letterSpacing: 2,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // The board's foot is narrow on a phone, and the count is the
+                // longer of the two lines. Below a comfortable measure the
+                // count drops under the title instead of squeezing it to a
+                // column of single letters.
+                final compact = constraints.maxWidth < 420;
+                final title = Row(
+                  children: [
+                    Icon(
+                      Icons.gavel_rounded,
+                      size: dense ? 12 : 14,
                       color: warning ? AppColors.questFailRim : AppColors.gold,
                     ),
-                  ),
-                ),
-                Text(
+                    const SizedBox(width: Space.xs),
+                    Expanded(
+                      child: Text(
+                        'Rejected teams',
+                        style: AppText.sectionTitle.copyWith(
+                          fontSize: dense ? 11 : 12,
+                          color: warning
+                              ? AppColors.questFailRim
+                              : AppColors.gold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                );
+                final count = Text(
                   rejections == 0
                       ? 'No rejected teams'
                       : '$rejections rejected',
@@ -80,8 +92,25 @@ class TableVoteTrack extends StatelessWidget {
                         ? AppColors.questFailRim
                         : AppColors.textSecondary,
                   ),
-                ),
-              ],
+                );
+                if (compact) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      title,
+                      const SizedBox(height: 2),
+                      Align(alignment: Alignment.centerRight, child: count),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(flex: 2, child: title),
+                    const SizedBox(width: Space.sm),
+                    Flexible(child: count),
+                  ],
+                );
+              },
             ),
             SizedBox(height: dense ? Space.xxs : Space.xs),
             LayoutBuilder(

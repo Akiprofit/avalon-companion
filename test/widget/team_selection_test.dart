@@ -10,6 +10,12 @@ void main() {
     tester.view.physicalSize = const Size(1080, 4200);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
+    // The team proposal shows an eight-second undo bar. Let its clock run out
+    // before the binding checks that no timers outlived the tree.
+    addTearDown(() async {
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+    });
 
     await tester.pumpWidget(const ProviderScope(child: AvalonApp()));
     await tester.pumpAndSettle();
@@ -68,7 +74,7 @@ void main() {
 
     await reachDay(tester);
 
-    expect(find.text('DAY'), findsWidgets);
+    expect(find.text('Day'), findsWidgets);
     expect(find.byKey(const Key('dashboard_choose_team')), findsOneWidget);
     expect(find.byKey(const Key('discussion_time')), findsOneWidget);
     expect(find.text('5:00'), findsOneWidget);
@@ -126,7 +132,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('dashboard_choose_team')));
     await tester.pumpAndSettle();
-    expect(find.text('CHOOSE THE TEAM'), findsOneWidget);
+    expect(find.text('Choose the team'), findsOneWidget);
     expect(find.text('2 / 2'), findsNothing);
     expect(enabled(tester, const Key('team_selection_confirm')), isFalse);
 
@@ -160,7 +166,7 @@ void main() {
     await tester.tap(find.byKey(const Key('team_selection_confirm')));
     await tester.pumpAndSettle();
 
-    expect(find.text('TEAM VOTING'), findsWidgets);
+    expect(find.text('Team voting'), findsWidgets);
     expect(find.byKey(const Key('dashboard_open_vote')), findsOneWidget);
   });
 
@@ -177,8 +183,8 @@ void main() {
     await tester.tap(find.byKey(const Key('team_selection_back')));
     await tester.pumpAndSettle();
 
-    expect(find.text('TEAM SELECTION'), findsWidgets);
-    expect(find.text('Continue Team Selection'), findsOneWidget);
+    expect(find.text('Team selection'), findsWidgets);
+    expect(find.text('Continue team selection'), findsOneWidget);
   });
 
   testWidgets('a wrong proposal can be undone from the snackbar', (
@@ -198,15 +204,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('TEAM VOTING'), findsWidgets);
+    expect(find.text('Team voting'), findsWidgets);
     expect(find.byKey(const Key('team_proposal_undo')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('team_proposal_undo')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('TEAM SELECTION'), findsWidgets);
-    expect(find.text('Continue Team Selection'), findsOneWidget);
+    expect(find.text('Team selection'), findsWidgets);
+    expect(find.text('Continue team selection'), findsOneWidget);
     expect(
       find.text('Team undone. Choose the team again from the table.'),
       findsOneWidget,
@@ -255,6 +261,6 @@ void main() {
     expect(hint(), contains('start the night narration'));
 
     await reachDay(tester);
-    expect(hint(), contains('Choose the Quest Team'));
+    expect(hint(), contains('Choose the quest team'));
   });
 }

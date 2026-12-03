@@ -87,7 +87,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
     return AvalonScreen(
       showBackButton: true,
       backgroundImage: Artwork.setup,
-      appBar: AppBar(title: const Text('GAME SETUP')),
+      appBar: AppBar(title: const Text('Game setup')),
       onBack: () => context.goNamed(RouteNames.home),
       padded: false,
       bottom: Padding(

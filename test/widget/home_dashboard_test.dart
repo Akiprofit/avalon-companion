@@ -46,7 +46,7 @@ void main() {
   ) async {
     await startMatch(tester);
 
-    expect(find.text('MATCH IN PROGRESS'), findsOneWidget);
+    expect(find.text('Match in progress'), findsOneWidget);
     expect(find.text('5 players · Quest 1 of 5'), findsOneWidget);
     expect(find.text('No quests resolved yet.'), findsOneWidget);
 

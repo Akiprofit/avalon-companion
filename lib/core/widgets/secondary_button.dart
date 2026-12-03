@@ -7,8 +7,9 @@ import 'button_frame.dart';
 
 /// Outline action — `avalon-ui-system`.
 ///
-/// Sits one step under the gold action: a dark face, a fine gold rim and a gold
-/// icon, so it is clearly a button without competing with the primary one.
+/// Sits one step under the gold action: a dark face and a quiet rim, so it is
+/// clearly a button without competing with the primary one. The icon keeps the
+/// text colour rather than adding a second gold accent.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
     super.key,
@@ -18,12 +19,6 @@ class SecondaryButton extends StatelessWidget {
     this.expand = true,
     this.alignment = MainAxisAlignment.center,
   });
-
-  static const _face = LinearGradient(
-    colors: [AppColors.surfaceRaised, AppColors.surface],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
 
   final String label;
   final VoidCallback? onPressed;
@@ -43,8 +38,8 @@ class SecondaryButton extends StatelessWidget {
           inkKey: const Key('secondary_button_ink'),
           onTap: onPressed,
           enabled: onPressed != null,
-          gradient: _face,
-          borderColor: AppColors.mutedGold,
+          color: AppColors.surface,
+          borderColor: AppColors.divider,
           alignment: expand
               ? Alignment.center
               : switch (alignment) {
@@ -64,7 +59,7 @@ class SecondaryButton extends StatelessWidget {
             mainAxisAlignment: alignment,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20, color: AppColors.gold),
+                Icon(icon, size: 20, color: AppColors.textSecondary),
                 const SizedBox(width: Space.xs),
               ],
               Flexible(

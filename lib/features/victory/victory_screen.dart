@@ -90,7 +90,7 @@ class VictoryScreen extends ConsumerWidget {
     final game = ref.watch(gameSessionProvider);
     if (game == null || !game.phase.isVictory) {
       return AvalonScreen(
-        appBar: AppBar(title: const Text('THE RESULT')),
+        appBar: AppBar(title: const Text('The result')),
         backgroundImage: Artwork.results,
         child: Center(
           child: Column(
@@ -121,7 +121,7 @@ class VictoryScreen extends ConsumerWidget {
       padded: false,
       backgroundImage: good ? Artwork.results : Artwork.excalibur,
       appBar: AppBar(
-        title: Text(good ? 'GOOD VICTORY' : 'EVIL VICTORY'),
+        title: Text(good ? 'Good victory' : 'Evil victory'),
         leading: IconButton(
           key: const Key('victory_home_icon'),
           icon: const Icon(Icons.home_outlined),
@@ -170,13 +170,9 @@ class VictoryScreen extends ConsumerWidget {
           ),
           const SizedBox(height: Space.md),
           Text(
-            good ? 'GOOD VICTORY' : 'EVIL VICTORY',
+            good ? 'Good victory' : 'Evil victory',
             key: const Key('victory_title'),
-            style: AppText.display.copyWith(
-              fontSize: 34,
-              letterSpacing: 4,
-              color: accent,
-            ),
+            style: AppText.display.copyWith(fontSize: 34, color: accent),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Space.sm),

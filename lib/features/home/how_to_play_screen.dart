@@ -200,7 +200,7 @@ class HowToPlayScreen extends StatelessWidget {
       entries: [
         _ManualEntry(
           'The leader chooses a team of the size the quest requires. On the '
-          'dashboard, tap Choose the Quest Team and select the seats.',
+          'dashboard, tap Choose the quest team and select the seats.',
           number: 1,
         ),
         _ManualEntry(
@@ -330,8 +330,8 @@ class HowToPlayScreen extends StatelessWidget {
       entries: [
         _ManualEntry(
           'The dashboard\'s main button follows the phase: Open Night '
-          'Narration, Choose the Lord, Choose the Quest Team, Open the Vote, '
-          'Resolve the Quest, Begin the Accusation, See the Result.',
+          'Narration, Choose the Lord, Choose the quest team, Open the vote, '
+          'Resolve the quest, Begin the accusation, See the result.',
         ),
         _ManualEntry(
           'The night screen plays the recordings. Play, pause, next, previous '
@@ -404,7 +404,7 @@ class HowToPlayScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AvalonScreen(
       showBackButton: true,
-      appBar: AppBar(title: const Text('HOW TO PLAY')),
+      appBar: AppBar(title: const Text('How to play')),
       backgroundImage: Artwork.roundTable,
       padded: false,
       child: ListView(

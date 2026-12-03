@@ -152,7 +152,7 @@ void main() {
       ),
     );
 
-    expect(find.text('GOOD WINS'), findsOneWidget);
+    expect(find.text('Good wins'), findsOneWidget);
     expect(find.text('Good 3 — Evil 0'), findsOneWidget);
   });
 
@@ -171,7 +171,7 @@ void main() {
       ),
     );
 
-    expect(find.text('EVIL WINS'), findsOneWidget);
+    expect(find.text('Evil wins'), findsOneWidget);
     expect(find.text('Good 0 — Evil 3'), findsOneWidget);
   });
 }

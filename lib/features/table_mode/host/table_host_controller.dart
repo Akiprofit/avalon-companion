@@ -6,6 +6,7 @@ import '../../../core/services/host_services.dart';
 import '../../../game_engine/controllers/game_session_controller.dart';
 import '../../../game_engine/models/composition.dart';
 import '../../../game_engine/models/game_state.dart';
+import '../../../game_engine/models/phase.dart';
 import '../model/room_code.dart';
 import '../model/room_state.dart';
 import '../protocol/table_announcement.dart';
@@ -138,6 +139,16 @@ class TableHostController extends Notifier<TableHostState> {
       boardName: boardName,
     );
     _room = room;
+
+    // The board runs its own match. A paused local match from Home cannot be
+    // dealt to phones — it is already past preparation — so adopting it would
+    // leave the board showing "Not dealt" with no way forward. Keep a match
+    // that has not left preparation; otherwise clear the stale session and
+    // let the table start clean.
+    final existing = ref.read(gameSessionProvider);
+    if (existing != null && existing.phase != Phase.preparation) {
+      ref.read(gameSessionProvider.notifier).abort();
+    }
 
     final bridge = TableGameBridge(ref, room);
     _bridge = bridge;

@@ -12,6 +12,12 @@ void main() {
     tester.view.physicalSize = const Size(1080, 4200);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
+    // The team proposal shows an eight-second undo bar. Let its clock run out
+    // before the binding checks that no timers outlived the tree.
+    addTearDown(() async {
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+    });
 
     await tester.pumpWidget(const ProviderScope(child: AvalonApp()));
     await tester.pumpAndSettle();
@@ -88,7 +94,7 @@ void main() {
   ) async {
     await openVote(tester);
 
-    expect(find.text('THE VOTE'), findsWidgets);
+    expect(find.text('The vote'), findsWidgets);
     expect(find.byKey(const Key('voting_resolve')), findsOneWidget);
     expect(enabled(tester, const Key('voting_resolve')), isFalse);
     expect(find.text('Waiting for 5 votes.'), findsOneWidget);
@@ -179,7 +185,7 @@ void main() {
     await tester.tap(find.byKey(const Key('voting_outcome_continue')));
     await tester.pumpAndSettle();
 
-    expect(find.text('QUEST RESOLUTION'), findsWidgets);
+    expect(find.text('Quest resolution'), findsWidgets);
     expect(find.byKey(const Key('dashboard_open_vote')), findsNothing);
   });
 
@@ -196,7 +202,7 @@ void main() {
     await tester.tap(find.byKey(const Key('voting_outcome_continue')));
     await tester.pumpAndSettle();
 
-    expect(find.text('DAY'), findsWidgets);
+    expect(find.text('Day'), findsWidgets);
     expect(find.byKey(const Key('dashboard_choose_team')), findsOneWidget);
   });
 
@@ -215,7 +221,7 @@ void main() {
 
     // The screen is live again with the same tally, so a misheard vote can be
     // corrected without recounting the whole table.
-    expect(find.text('THE VOTE'), findsWidgets);
+    expect(find.text('The vote'), findsWidgets);
     expect(find.text('Approve 2'), findsOneWidget);
     expect(find.text('This vote rejects the team.'), findsOneWidget);
     expect(enabled(tester, const Key('voting_resolve')), isTrue);

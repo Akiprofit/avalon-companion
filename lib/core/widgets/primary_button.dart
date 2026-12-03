@@ -7,8 +7,9 @@ import 'button_frame.dart';
 
 /// The single dominant action on a screen — `avalon-ui-system`.
 ///
-/// A struck-gold face: light along the top edge, deep at the foot, and a
-/// hairline where the light catches it. It sinks under the thumb.
+/// One flat antique-gold face, a light rim and a hairline where the light
+/// catches it. It sinks under the thumb. The flat face is deliberate: a metal
+/// gradient on every button would compete with the board's own gold path.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -18,15 +19,6 @@ class PrimaryButton extends StatelessWidget {
     this.isLoading = false,
     this.expand = true,
   });
-
-  static const _face = LinearGradient(
-    colors: [AppColors.lightGold, AppColors.gold, AppColors.mutedGold],
-    stops: [0, 0.46, 1],
-    // Vertical, not diagonal: a wide button lit from above reads as a curved
-    // gold face; a diagonal would run out of light halfway across.
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
 
   final String label;
   final VoidCallback? onPressed;
@@ -76,8 +68,8 @@ class PrimaryButton extends StatelessWidget {
           inkKey: const Key('primary_button_ink'),
           onTap: onPressed,
           enabled: _enabled,
-          gradient: _face,
-          borderColor: AppColors.hairline,
+          color: AppColors.gold,
+          borderColor: AppColors.lightGold.withValues(alpha: 0.55),
           // The face sinks, and the content steps down with it.
           pressedPadding: const EdgeInsets.fromLTRB(
             Space.lg,

@@ -5,13 +5,13 @@ enum Phase {
   night('Night'),
   lordSelection('Choose the Lord'),
   dayDiscussion('Day'),
-  teamSelection('Team Selection'),
-  teamVoting('Team Voting'),
-  questResolution('Quest Resolution'),
+  teamSelection('Team selection'),
+  teamVoting('Team voting'),
+  questResolution('Quest resolution'),
   lady('Lady of the Lake'),
   assassination('Assassination'),
-  goodVictory('Good Victory'),
-  evilVictory('Evil Victory'),
+  goodVictory('Good victory'),
+  evilVictory('Evil victory'),
   paused('Paused');
 
   const Phase(this.label);

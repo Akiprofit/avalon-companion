@@ -108,9 +108,8 @@ class MatchDetailSheet extends StatelessWidget {
                 ),
               const SizedBox(height: Space.lg),
               Text(
-                'THE QUESTS',
+                'The quests',
                 style: AppText.sectionTitle.copyWith(
-                  letterSpacing: 2,
                   color: AppColors.mutedGold,
                 ),
               ),

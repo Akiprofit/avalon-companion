@@ -16,12 +16,6 @@ class DangerButton extends StatelessWidget {
     this.icon,
   });
 
-  static const _face = LinearGradient(
-    colors: [AppColors.danger, AppColors.dangerDeep],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
@@ -35,7 +29,7 @@ class DangerButton extends StatelessWidget {
       child: ButtonFrame(
         onTap: onPressed,
         enabled: onPressed != null,
-        gradient: _face,
+        color: AppColors.dangerDeep,
         borderColor: AppColors.hairline,
         // The face sinks, and the content steps down with it.
         pressedPadding: const EdgeInsets.fromLTRB(

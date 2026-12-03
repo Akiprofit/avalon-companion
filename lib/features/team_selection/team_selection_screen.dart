@@ -123,7 +123,7 @@ class _TeamSelectionScreenState extends ConsumerState<TeamSelectionScreen> {
       padded: false,
       backgroundImage: Artwork.teamSelection,
       appBar: AppBar(
-        title: const Text('CHOOSE THE TEAM'),
+        title: const Text('Choose the team'),
         leading: IconButton(
           key: const Key('team_selection_back'),
           icon: const Icon(Icons.arrow_back),

@@ -38,7 +38,7 @@ class DashboardScreen extends ConsumerWidget {
     final game = ref.watch(gameSessionProvider);
     if (game == null) {
       return AvalonScreen(
-        appBar: AppBar(title: const Text('THE ROUND TABLE')),
+        appBar: AppBar(title: const Text('Round table')),
         child: EmptyState(
           key: const Key('dashboard_no_match'),
           title: 'No match in progress',
@@ -84,7 +84,7 @@ class DashboardScreen extends ConsumerWidget {
       padded: false,
       backgroundImage: Artwork.dashboard,
       appBar: AppBar(
-        title: const Text('THE ROUND TABLE'),
+        title: const Text('Round table'),
         leading: IconButton(
           key: const Key('dashboard_home'),
           icon: const Icon(Icons.home_outlined),
@@ -127,22 +127,22 @@ class DashboardScreen extends ConsumerWidget {
               PrimaryButton(
                 key: const Key('dashboard_choose_team'),
                 label: game.phase == Phase.teamSelection
-                    ? 'Continue Team Selection'
-                    : 'Choose the Quest Team',
+                    ? 'Continue team selection'
+                    : 'Choose the quest team',
                 icon: Icons.groups_rounded,
                 onPressed: () => context.goNamed(RouteNames.teamSelection),
               )
             else if (game.phase == Phase.teamVoting)
               PrimaryButton(
                 key: const Key('dashboard_open_vote'),
-                label: 'Open the Vote',
+                label: 'Open the vote',
                 icon: Icons.how_to_vote_outlined,
                 onPressed: () => context.goNamed(RouteNames.voting),
               )
             else if (game.phase == Phase.questResolution)
               PrimaryButton(
                 key: const Key('dashboard_resolve_quest'),
-                label: 'Resolve the Quest',
+                label: 'Resolve the quest',
                 icon: Icons.shield_outlined,
                 onPressed: () => context.goNamed(RouteNames.questResolution),
               )
@@ -290,7 +290,7 @@ class DashboardScreen extends ConsumerWidget {
                                         'picks the seat at random.',
                                   Phase.dayDiscussion =>
                                     'Let the table talk, then tap Choose the '
-                                        'Quest Team.',
+                                        'quest team.',
                                   Phase.teamSelection =>
                                     'Tap the players for this quest, then send '
                                         'them to the vote.',

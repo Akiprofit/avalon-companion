@@ -30,7 +30,7 @@ void main() {
     await tester.tap(find.byKey(const Key('home_new_game')));
     await tester.pumpAndSettle();
 
-    expect(find.text('GAME SETUP'), findsOneWidget);
+    expect(find.text('Game setup'), findsOneWidget);
     expect(find.byKey(const Key('setup_continue')), findsOneWidget);
 
     await tester.pageBack();
@@ -63,15 +63,15 @@ void main() {
 
     router.goNamed(RouteNames.settings);
     await tester.pumpAndSettle();
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.text('Settings'), findsWidgets);
 
     router.goNamed(RouteNames.history);
     await tester.pumpAndSettle();
-    expect(find.text('GAME HISTORY'), findsOneWidget);
+    expect(find.text('Game history'), findsOneWidget);
 
     router.goNamed(RouteNames.howToPlay);
     await tester.pumpAndSettle();
-    expect(find.text('HOW TO PLAY'), findsOneWidget);
+    expect(find.text('How to play'), findsOneWidget);
   });
 
   testWidgets('dashboard is unreachable without a live match', (tester) async {

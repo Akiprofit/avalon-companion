@@ -60,11 +60,11 @@ class GameProgressHeader extends StatelessWidget {
               ),
               const SizedBox(width: Space.xs),
               Text(
-                'QUEST $questNumber / 5',
+                'Quest $questNumber of 5',
                 style: AppText.caption.copyWith(
-                  color: AppColors.gold,
-                  letterSpacing: 1.1,
-                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -75,20 +75,20 @@ class GameProgressHeader extends StatelessWidget {
               Expanded(
                 flex: 5,
                 child: _Stat(
-                  label: 'LEADER',
+                  label: 'Leader',
                   value: leaderName,
                   icon: Icons.workspace_premium_outlined,
                 ),
               ),
               const SizedBox(width: Space.xs),
               _Stat(
-                label: 'TEAM',
+                label: 'Team',
                 value: '$requiredTeamSize',
                 icon: Icons.groups_2_outlined,
               ),
               const SizedBox(width: Space.xs),
               _Stat(
-                label: showRejections ? 'REJECTED' : 'VOTE',
+                label: showRejections ? 'Rejected' : 'Vote',
                 value: showRejections ? '$rejectionCount/5' : 'Off',
                 icon: showRejections
                     ? Icons.block_outlined

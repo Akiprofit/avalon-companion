@@ -21,29 +21,35 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(Space.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 40, color: AppColors.mutedGold),
-            const SizedBox(height: Space.md),
-            Text(title, style: AppText.screenTitle, textAlign: TextAlign.center),
-            const SizedBox(height: Space.xs),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
-              child: Text(
-                message,
-                style: AppText.caption,
+    return SingleChildScrollView(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(Space.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 40, color: AppColors.mutedGold),
+              const SizedBox(height: Space.md),
+              Text(
+                title,
+                style: AppText.screenTitle,
                 textAlign: TextAlign.center,
               ),
-            ),
-            if (action != null) ...[
-              const SizedBox(height: Space.lg),
-              SizedBox(width: 240, child: action),
+              const SizedBox(height: Space.xs),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: Text(
+                  message,
+                  style: AppText.caption,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              if (action != null) ...[
+                const SizedBox(height: Space.lg),
+                SizedBox(width: 240, child: action),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

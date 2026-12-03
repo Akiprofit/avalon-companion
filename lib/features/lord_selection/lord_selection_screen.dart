@@ -143,7 +143,7 @@ class _LordSelectionScreenState extends ConsumerState<LordSelectionScreen>
       padded: false,
       backgroundImage: Artwork.roundTable,
       appBar: AppBar(
-        title: const Text('CHOOSE THE LORD'),
+        title: const Text('Choose the Lord'),
         leading: IconButton(
           key: const Key('lord_back'),
           icon: const Icon(Icons.arrow_back),
@@ -435,10 +435,9 @@ class _Announcement extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            'THE LORD HAS BEEN CHOSEN',
+            'The Lord has been chosen',
             style: AppText.sectionTitle.copyWith(
               color: AppColors.lightGold,
-              letterSpacing: 2,
             ),
             textAlign: TextAlign.center,
           ),

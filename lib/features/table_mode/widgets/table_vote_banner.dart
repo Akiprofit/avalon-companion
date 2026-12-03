@@ -40,12 +40,9 @@ class TableVoteBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            approved ? 'TEAM APPROVED' : 'TEAM REJECTED',
+            approved ? 'Team approved' : 'Team rejected',
             key: const Key('table_vote_verdict'),
-            style: AppText.sectionTitle.copyWith(
-              color: accent,
-              letterSpacing: 3,
-            ),
+            style: AppText.sectionTitle.copyWith(color: accent),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Space.xxs),

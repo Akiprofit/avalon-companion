@@ -416,7 +416,6 @@ class _CharacterRevealCardState extends State<CharacterRevealCard>
                   color: widget.good
                       ? AppColors.questSuccessRim
                       : AppColors.questFailRim,
-                  letterSpacing: 2,
                 ),
               ),
               if (blurb != null) ...[

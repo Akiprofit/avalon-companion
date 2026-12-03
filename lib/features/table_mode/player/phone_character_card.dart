@@ -40,8 +40,8 @@ class PhoneCharacterCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'YOUR CARD',
-            style: AppText.caption.copyWith(letterSpacing: 4),
+            'Your card',
+            style: AppText.caption.copyWith(color: AppColors.mutedGold),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Space.sm),

@@ -34,7 +34,7 @@ void main() {
     final store = FakeMatchStore();
     await pumpHistory(tester, store);
 
-    expect(find.text('GAME HISTORY'), findsOneWidget);
+    expect(find.text('Game history'), findsOneWidget);
     expect(find.text('No matches yet'), findsOneWidget);
   });
 
@@ -56,7 +56,7 @@ void main() {
 
     await pumpHistory(tester, store);
 
-    expect(find.text('PAST MATCHES'), findsOneWidget);
+    expect(find.text('Past matches'), findsOneWidget);
     expect(find.text('3 stored'), findsOneWidget);
     expect(find.text('Good victory'), findsOneWidget);
     expect(find.text('Evil victory'), findsOneWidget);
@@ -339,7 +339,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('history_match_3')));
       await tester.pumpAndSettle();
-      expect(find.text('GAME HISTORY'), findsOneWidget);
+      expect(find.text('Game history'), findsOneWidget);
       expect(find.text('3 stored'), findsOneWidget);
       expect(find.byKey(const Key('history_clear')), findsOneWidget);
     });
@@ -419,7 +419,7 @@ void main() {
       expect(find.text('Deleted 2 matches.'), findsOneWidget);
       expect(find.text('1 stored'), findsOneWidget);
       expect(find.text('In progress'), findsOneWidget);
-      expect(find.text('GAME HISTORY'), findsOneWidget);
+      expect(find.text('Game history'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
@@ -462,7 +462,7 @@ void main() {
       expect(store.summaries, isEmpty);
       expect(find.text('No matches yet'), findsOneWidget);
       expect(find.text('Deleted 1 match.'), findsOneWidget);
-      expect(find.text('GAME HISTORY'), findsOneWidget);
+      expect(find.text('Game history'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
@@ -483,7 +483,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.text('GAME HISTORY'), findsOneWidget);
+      expect(find.text('Game history'), findsOneWidget);
       expect(find.text('1 selected'), findsNothing);
       expect(store.summaries, hasLength(2));
       expect(find.text('2 stored'), findsOneWidget);

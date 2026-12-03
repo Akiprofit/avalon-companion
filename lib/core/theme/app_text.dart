@@ -15,34 +15,34 @@ abstract final class AppText {
   static const display = TextStyle(
     fontFamily: 'Cinzel',
     fontFamilyFallback: ['serif'],
-    fontSize: 44,
-    height: 1.1,
+    fontSize: 40,
+    height: 1.12,
     fontWeight: FontWeight.w600,
     fontVariations: [FontVariation('wght', 600)],
-    letterSpacing: 3,
+    letterSpacing: 1.2,
     color: AppColors.parchment,
   );
 
   static const screenTitle = TextStyle(
     fontFamily: 'Cinzel',
     fontFamilyFallback: ['serif'],
-    fontSize: 22,
+    fontSize: 21,
     height: 1.2,
     fontWeight: FontWeight.w600,
     fontVariations: [FontVariation('wght', 600)],
-    letterSpacing: 1.5,
+    letterSpacing: 0.2,
     color: AppColors.parchment,
   );
 
   static const sectionTitle = TextStyle(
     fontFamily: 'Cinzel',
     fontFamilyFallback: ['serif'],
-    fontSize: 14,
+    fontSize: 13.5,
     height: 1.3,
     fontWeight: FontWeight.w600,
     fontVariations: [FontVariation('wght', 600)],
-    letterSpacing: 1.2,
-    color: AppColors.gold,
+    letterSpacing: 0.2,
+    color: AppColors.parchment,
   );
 
   static const body = TextStyle(
@@ -60,8 +60,8 @@ abstract final class AppText {
     fontFamilyFallback: ['sans-serif'],
     fontSize: 15,
     height: 1.45,
-    fontWeight: FontWeight.w600,
-    fontVariations: [FontVariation('wght', 600)],
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
     color: AppColors.parchment,
   );
 
@@ -91,9 +91,8 @@ abstract final class AppText {
     fontFamilyFallback: ['sans-serif'],
     fontSize: 15,
     height: 1.2,
-    fontWeight: FontWeight.w600,
-    fontVariations: [FontVariation('wght', 600)],
-    letterSpacing: 0.4,
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
   );
 
   /// Narration text is read from across a table, so it is deliberately large.

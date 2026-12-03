@@ -173,7 +173,7 @@ class _NarrationScreenState extends ConsumerState<NarrationScreen>
       padded: false,
       backgroundImage: Artwork.narration,
       appBar: AppBar(
-        title: const Text('THE NIGHT'),
+        title: const Text('The night'),
         leading: IconButton(
           key: const Key('narration_exit'),
           icon: const Icon(Icons.arrow_back),

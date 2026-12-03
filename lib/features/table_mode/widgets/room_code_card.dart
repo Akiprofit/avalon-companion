@@ -22,7 +22,7 @@ class RoomCodeCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            caption.toUpperCase(),
+            caption,
             style: AppText.caption.copyWith(
               color: AppColors.mutedGold,
               fontWeight: FontWeight.w600,

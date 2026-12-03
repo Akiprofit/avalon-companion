@@ -423,7 +423,7 @@ void main() {
       hand: const SeatHand(character: 'Loyal Servant', good: true),
     );
 
-    expect(find.text('TEAM APPROVED'), findsOneWidget);
+    expect(find.text('Team approved'), findsOneWidget);
     expect(find.text('4 approved · 1 rejected'), findsOneWidget);
     expect(find.byKey(const Key('phone_vote')), findsNothing);
 
@@ -438,7 +438,7 @@ void main() {
       hand: const SeatHand(character: 'Loyal Servant', good: true),
     );
 
-    expect(find.text('TEAM REJECTED'), findsOneWidget);
+    expect(find.text('Team rejected'), findsOneWidget);
     expect(find.text('2 approved · 3 rejected'), findsOneWidget);
   });
 
@@ -455,7 +455,7 @@ void main() {
       hand: const SeatHand(character: 'Merlin', good: true),
     );
 
-    expect(find.text('EVIL WINS'), findsOneWidget);
+    expect(find.text('Evil wins'), findsWidgets);
     expect(find.text('The Assassin named Merlin.'), findsOneWidget);
   });
 

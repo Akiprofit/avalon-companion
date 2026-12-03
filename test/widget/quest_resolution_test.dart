@@ -10,6 +10,12 @@ void main() {
     tester.view.physicalSize = const Size(1080, 4200);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
+    // The team proposal shows an eight-second undo bar. Let its clock run out
+    // before the binding checks that no timers outlived the tree.
+    addTearDown(() async {
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+    });
 
     await tester.pumpWidget(const ProviderScope(child: AvalonApp()));
     await tester.pumpAndSettle();
@@ -102,7 +108,7 @@ void main() {
   ) async {
     await openQuest(tester);
 
-    expect(find.text('QUEST RESOLUTION'), findsWidgets);
+    expect(find.text('Quest resolution'), findsWidgets);
     expect(enabled(tester, const Key('quest_resolve')), isFalse);
     expect(find.text('Waiting for 2 cards.'), findsOneWidget);
     expect(find.text('One fail card fails the quest.'), findsOneWidget);
@@ -167,7 +173,7 @@ void main() {
     await tester.tap(find.byKey(const Key('quest_outcome_continue')));
     await tester.pumpAndSettle();
 
-    expect(find.text('DAY'), findsWidgets);
+    expect(find.text('Day'), findsWidgets);
     expect(find.byKey(const Key('dashboard_choose_team')), findsOneWidget);
     expect(find.byKey(const Key('dashboard_resolve_quest')), findsNothing);
   });
@@ -189,7 +195,7 @@ void main() {
     await tester.tap(find.byKey(const Key('quest_outcome_continue')));
     await tester.pumpAndSettle();
 
-    expect(find.text('DAY'), findsWidgets);
+    expect(find.text('Day'), findsWidgets);
     expect(find.byKey(const Key('dashboard_choose_team')), findsOneWidget);
   });
 
@@ -210,7 +216,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Still on the quest screen, with the cards that were counted.
-    expect(find.text('QUEST RESOLUTION'), findsWidgets);
+    expect(find.text('Quest resolution'), findsWidgets);
     expect(
       tester.widget<Text>(find.byKey(const Key('quest_success_value'))).data,
       '2',
@@ -227,6 +233,6 @@ void main() {
 
     await tester.tap(find.byKey(const Key('quest_outcome_continue')));
     await tester.pumpAndSettle();
-    expect(find.text('DAY'), findsWidgets);
+    expect(find.text('Day'), findsWidgets);
   });
 }

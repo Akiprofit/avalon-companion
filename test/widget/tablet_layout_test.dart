@@ -95,7 +95,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('nav_history')));
     await tester.pumpAndSettle();
-    expect(find.text('GAME HISTORY'), findsOneWidget);
+    expect(find.text('Game history'), findsOneWidget);
   });
 
   testWidgets('every reading screen centres one column on a portrait tablet', (

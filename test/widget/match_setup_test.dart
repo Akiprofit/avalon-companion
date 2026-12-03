@@ -74,12 +74,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('setup_continue')));
     await tester.pumpAndSettle();
-    expect(find.text('PREPARATION'), findsOneWidget);
+    expect(find.text('Preparation'), findsOneWidget);
     expect(find.text('7 players are seated.'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('preparation_begin')));
     await tester.pumpAndSettle();
-    expect(find.text('THE ROUND TABLE'), findsWidgets);
+    expect(find.text('Round table'), findsWidgets);
     expect(find.text('7 seated'), findsOneWidget);
     expect(find.text('Player 7'), findsOneWidget);
     expect(
@@ -94,7 +94,7 @@ void main() {
     expect(find.text('Leave the match?'), findsOneWidget);
     await tester.tap(find.text('Leave match'));
     await tester.pumpAndSettle();
-    expect(find.text('MATCH IN PROGRESS'), findsOneWidget);
+    expect(find.text('Match in progress'), findsOneWidget);
     expect(find.text('7 players · Quest 1 of 5'), findsOneWidget);
 
     final continueButton = tester.widget<Semantics>(
@@ -109,7 +109,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home_continue_game')));
     await tester.pumpAndSettle();
-    expect(find.text('THE ROUND TABLE'), findsWidgets);
+    expect(find.text('Round table'), findsWidgets);
   });
 
   testWidgets('aborting a match clears the session', (tester) async {
@@ -137,7 +137,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('home_new_game')), findsOneWidget);
-    expect(find.text('No match in progress.'), findsOneWidget);
+    expect(find.text('No match in progress'), findsOneWidget);
   });
 
   testWidgets('preparation can be abandoned without creating a match', (
@@ -159,7 +159,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(find.text('GAME SETUP'), findsOneWidget);
+    expect(find.text('Game setup'), findsOneWidget);
     expect(find.byKey(const Key('setup_continue')), findsOneWidget);
   });
 }

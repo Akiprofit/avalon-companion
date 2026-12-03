@@ -62,7 +62,7 @@ void main() {
       reason: 'language is above the transport',
     );
     expect(
-      find.text('THE NIGHT'),
+      find.text('The night'),
       findsOneWidget,
       reason: 'the shorter title fits beside the End night action',
     );
@@ -80,13 +80,13 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('narration_next')), findsOneWidget);
-    expect(find.text('CHOOSE THE LORD'), findsNothing);
+    expect(find.text('Choose the Lord'), findsNothing);
 
     await tester.tap(find.byKey(const Key('narration_end')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('End the night'));
     await tester.pumpAndSettle();
 
-    expect(find.text('CHOOSE THE LORD'), findsWidgets);
+    expect(find.text('Choose the Lord'), findsWidgets);
   });
 }

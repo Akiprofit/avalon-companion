@@ -34,6 +34,12 @@ void main() {
     tester.view.physicalSize = const Size(1080, 9000);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
+    // The team proposal shows an eight-second undo bar. Let its clock run out
+    // before the binding checks that no timers outlived the tree.
+    addTearDown(() async {
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+    });
 
     await tester.pumpWidget(
       ProviderScope(
@@ -140,8 +146,8 @@ void main() {
     expect(game.phase, Phase.questResolution);
     expect(game.currentTeam, [1, 2]);
     expect(game.rejectionCount, 0);
-    expect(find.text('QUEST RESOLUTION'), findsWidgets);
-    expect(find.text('TEAM VOTING'), findsNothing);
+    expect(find.text('Quest resolution'), findsWidgets);
+    expect(find.text('Team voting'), findsNothing);
   });
 
   testWidgets('with the vote on the same team still goes to the vote', (
@@ -150,12 +156,12 @@ void main() {
     final container = await pumpTeamSelection(tester, voteEnabled: true);
 
     expect(find.byKey(const Key('team_selection_vote_off')), findsNothing);
-    expect(find.text('REJECTED'), findsWidgets);
+    expect(find.text('Rejected'), findsWidgets);
 
     await chooseTeamAndConfirm(tester);
 
     expect(container.read(gameSessionProvider)!.phase, Phase.teamVoting);
-    expect(find.text('TEAM VOTING'), findsWidgets);
+    expect(find.text('Team voting'), findsWidgets);
   });
 
   testWidgets('a voteless quest returns to the day with a new King', (

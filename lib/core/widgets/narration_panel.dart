@@ -101,9 +101,8 @@ class NarrationPanel extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        heading.toUpperCase(),
+                        heading,
                         style: AppText.sectionTitle.copyWith(
-                          letterSpacing: 2,
                           color: AppColors.mutedGold,
                         ),
                       ),

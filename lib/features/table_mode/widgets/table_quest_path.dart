@@ -225,10 +225,9 @@ class TableQuestPath extends StatelessWidget {
   }
 
   TextStyle _statusStyle(QuestSlot slot) => AppText.caption.copyWith(
-    fontSize: 10,
+    fontSize: 11,
     height: 1.2,
-    letterSpacing: 1.1,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     color: switch (slot) {
       QuestSlot.success => AppColors.questSuccessRim,
       QuestSlot.fail => AppColors.questFailRim,
@@ -238,10 +237,10 @@ class TableQuestPath extends StatelessWidget {
   );
 
   static String _statusLabel(QuestSlot slot) => switch (slot) {
-    QuestSlot.success => 'HELD',
-    QuestSlot.fail => 'LOST',
-    QuestSlot.current => 'IN PLAY',
-    QuestSlot.pending => 'LOCKED',
+    QuestSlot.success => 'Held',
+    QuestSlot.fail => 'Lost',
+    QuestSlot.current => 'In play',
+    QuestSlot.pending => 'Locked',
   };
 }
 

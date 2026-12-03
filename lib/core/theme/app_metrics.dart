@@ -10,14 +10,14 @@ abstract final class Space {
   static const xxxl = 48.0;
 
   /// Horizontal screen padding.
-  static const screenPadding = 20.0;
+  static const screenPadding = 24.0;
 }
 
 abstract final class Radii {
-  static const chip = 8.0;
-  static const input = 12.0;
-  static const card = 16.0;
-  static const sheet = 24.0;
+  static const chip = 6.0;
+  static const input = 10.0;
+  static const card = 12.0;
+  static const sheet = 20.0;
 }
 
 abstract final class Motion {

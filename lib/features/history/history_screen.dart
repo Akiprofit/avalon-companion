@@ -199,7 +199,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
         ),
         child: Text(
-          selecting ? '$selected selected' : 'GAME HISTORY',
+          selecting ? '$selected selected' : 'Game history',
           key: ValueKey(
             selecting ? 'history_title_$selected' : 'history_title',
           ),

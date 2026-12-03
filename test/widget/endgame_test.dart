@@ -106,7 +106,7 @@ void main() {
     await tester.tap(find.byKey(const Key('dashboard_open_assassination')));
     await tester.pumpAndSettle();
 
-    expect(find.text('GOOD HAS COMPLETED THREE QUESTS.'), findsOneWidget);
+    expect(find.text('Good has completed three quests'), findsOneWidget);
     expect(find.byKey(const Key('assassination_named')), findsOneWidget);
     expect(find.byKey(const Key('assassination_survived')), findsOneWidget);
     // The name is never requested by the app.
@@ -132,7 +132,7 @@ void main() {
 
     expect(container.read(gameSessionProvider)?.phase, Phase.evilVictory);
     expect(container.read(gameSessionProvider)?.merlinIdentified, isTrue);
-    expect(find.text('EVIL VICTORY'), findsWidgets);
+    expect(find.text('Evil victory'), findsWidgets);
     expect(
       find.text('The assassin named Merlin after three quests were won.'),
       findsOneWidget,
@@ -159,7 +159,7 @@ void main() {
 
     expect(container.read(gameSessionProvider)?.phase, Phase.goodVictory);
     expect(container.read(gameSessionProvider)?.merlinIdentified, isFalse);
-    expect(find.text('GOOD VICTORY'), findsWidgets);
+    expect(find.text('Good victory'), findsWidgets);
     expect(
       find.text(
         'Three quests were won and Merlin survived the accusation.',
@@ -182,7 +182,7 @@ void main() {
     await tester.tap(find.byKey(const Key('dashboard_open_results')));
     await tester.pumpAndSettle();
 
-    expect(find.text('EVIL VICTORY'), findsWidgets);
+    expect(find.text('Evil victory'), findsWidgets);
     expect(find.text('Three quests failed. The realm fell.'), findsOneWidget);
   });
 
@@ -221,7 +221,7 @@ void main() {
     expect(game.rejectionCount, 0);
     expect(game.merlinIdentified, isNull);
     expect(game.isFinished, isFalse);
-    expect(find.text('THE ROUND TABLE'), findsWidgets);
+    expect(find.text('Round table'), findsWidgets);
     expect(
       find.byKey(const Key('dashboard_open_narration')),
       findsOneWidget,
@@ -274,7 +274,7 @@ void main() {
     await openDashboard(tester);
     await openAccusation(tester);
 
-    expect(find.text('THE ACCUSATION CLOCK'), findsOneWidget);
+    expect(find.text('The accusation clock'), findsOneWidget);
     expect(find.text('Running'), findsOneWidget);
     expect(find.text('2:00'), findsOneWidget);
 
