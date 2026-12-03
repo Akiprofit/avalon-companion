@@ -159,7 +159,7 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 8. Privacy test rewritten around the wire models. **Done.**
 9. Hardware run on the A36 + A32. **Next.**
 
-`flutter analyze` is clean and the full suite (647 tests) passes. The tablet's
+`flutter analyze` is clean and the full suite (654 tests) passes. The tablet's
 own tests prove the board gates the start on five seats, deals once, and prints
 no character name from the deal. The roster picker is tested for the official
 set, an illegal edit, a custom set reaching the deal, and a roster that stays

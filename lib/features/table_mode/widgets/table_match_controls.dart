@@ -45,10 +45,10 @@ class TableMatchControls extends StatelessWidget {
           seats: seats,
           onDrawn: onAdvance,
         ),
-      TablePhase.day => _advance(
-          label: 'Choose the team',
-          icon: Icons.groups_outlined,
-        ),
+      // The new King is announced across the top of the board, and its
+      // Continue button is what opens team selection. A second button here
+      // would be the same press twice.
+      TablePhase.day => const SizedBox.shrink(),
       TablePhase.teamSelection => _status('The King is choosing the team.'),
       TablePhase.teamVoting => _status(
           '${game.votesIn} of ${game.playerCount} votes are in.',

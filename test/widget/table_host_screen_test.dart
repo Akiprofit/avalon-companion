@@ -10,6 +10,7 @@ import 'package:avalon_companion/features/table_mode/protocol/table_message.dart
 import 'package:avalon_companion/features/table_mode/table_mode_providers.dart';
 import 'package:avalon_companion/features/table_mode/widgets/join_qr.dart';
 import 'package:avalon_companion/features/table_mode/widgets/room_code_card.dart';
+import 'package:avalon_companion/features/table_mode/widgets/table_narrator_dock.dart';
 import 'package:avalon_companion/features/narration/narration_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -295,20 +296,20 @@ void main() {
 
     for (final name in ['Ana', 'Bo', 'Cy', 'Di']) {
       transport.accept().phone.send(
-            HelloMessage(code: code, name: name).encode(),
-          );
+        HelloMessage(code: code, name: name).encode(),
+      );
       await tester.pumpAndSettle();
     }
 
     PrimaryButton startButton() => tester.widget<PrimaryButton>(
-          find.byKey(const Key('table_host_start_button')),
-        );
+      find.byKey(const Key('table_host_start_button')),
+    );
     expect(startButton().onPressed, isNull);
     expect(find.textContaining('4 of 5 are here'), findsOneWidget);
 
     transport.accept().phone.send(
-          HelloMessage(code: code, name: 'Ed').encode(),
-        );
+      HelloMessage(code: code, name: 'Ed').encode(),
+    );
     await tester.pumpAndSettle();
 
     expect(startButton().onPressed, isNotNull);
@@ -395,7 +396,9 @@ void main() {
   testWidgets('the board takes the table from the cards to the first round', (
     tester,
   ) async {
-    await pumpBoard(tester);
+    // A phone held sideways: 914 x 411 dp is the shortest board the app runs
+    // on, and the one where the narrator dock eats the most height.
+    await pumpBoard(tester, size: const Size(2400, 1080), ratio: 2.625);
     final code = codeOnBoard(tester);
 
     final phones = <FakeSocketPair>[];
@@ -454,9 +457,24 @@ void main() {
     await tapAdvance();
     expect(find.text('Draw the first King'), findsOneWidget);
 
-    // The reel runs on the board, then the engine draws the King.
+    // The reel runs on the board, then the engine draws the King. The board
+    // announces the new King before anyone may choose a team.
     await tapAdvance();
-    expect(find.text('Choose the team'), findsOneWidget);
+    expect(find.byKey(const Key('table_king_announcement')), findsOneWidget);
+    expect(find.text('THE NEW KING'), findsOneWidget);
+    expect(find.byKey(const Key('table_king_name')), findsOneWidget);
+
+    // The whole announcement, Continue included, must be on the glass without
+    // scrolling: the MC reads it from across the table, then presses once.
+    final crown = tester.getRect(find.byKey(const Key('table_king_eyebrow')));
+    final button = tester.getRect(find.byKey(const Key('table_advance')));
+    final dock = tester.getRect(find.byType(TableNarratorDock));
+    expect(crown.top, greaterThan(0), reason: 'the crown line is not cut off');
+    expect(
+      button.bottom,
+      lessThanOrEqualTo(dock.top),
+      reason: 'Continue is not hidden under the narrator dock',
+    );
 
     await tapAdvance();
     expect(find.text('The King is choosing the team.'), findsOneWidget);
@@ -473,8 +491,8 @@ void main() {
 
     for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
       transport.accept().phone.send(
-            HelloMessage(code: code, name: name).encode(),
-          );
+        HelloMessage(code: code, name: name).encode(),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -526,8 +544,8 @@ void main() {
 
     for (final name in ['Ana', 'Bo', 'Cy', 'Di', 'Ed']) {
       transport.accept().phone.send(
-            HelloMessage(code: code, name: name).encode(),
-          );
+        HelloMessage(code: code, name: name).encode(),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -614,8 +632,8 @@ void main() {
     expect(find.text('2 / 2'), findsOneWidget);
 
     PrimaryButton startButton() => tester.widget<PrimaryButton>(
-          find.byKey(const Key('composition_start')),
-        );
+      find.byKey(const Key('composition_start')),
+    );
 
     // Two Loyal Servants and no Percival is legal: three good, two evil.
     await tester.tap(find.byKey(const Key('composition_inc_loyalServant')));

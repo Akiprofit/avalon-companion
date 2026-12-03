@@ -411,6 +411,37 @@ void main() {
     expect(find.byKey(const Key('phone_vote')), findsNothing);
   });
 
+  testWidgets('every phone hears the team verdict', (tester) async {
+    await pumpView(
+      tester,
+      snapshot: game(
+        phase: TablePhase.votingResult,
+        team: [1, 2],
+        approve: 4,
+        reject: 1,
+      ),
+      hand: const SeatHand(character: 'Loyal Servant', good: true),
+    );
+
+    expect(find.text('TEAM APPROVED'), findsOneWidget);
+    expect(find.text('4 approved · 1 rejected'), findsOneWidget);
+    expect(find.byKey(const Key('phone_vote')), findsNothing);
+
+    await pumpView(
+      tester,
+      snapshot: game(
+        phase: TablePhase.votingResult,
+        team: [1, 2],
+        approve: 2,
+        reject: 3,
+      ),
+      hand: const SeatHand(character: 'Loyal Servant', good: true),
+    );
+
+    expect(find.text('TEAM REJECTED'), findsOneWidget);
+    expect(find.text('2 approved · 3 rejected'), findsOneWidget);
+  });
+
   testWidgets('the finished match names the winner and the accusation', (
     tester,
   ) async {

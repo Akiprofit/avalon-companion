@@ -12,9 +12,11 @@ import '../model/room_state.dart';
 import '../model/seat.dart';
 import '../player/seat_names.dart';
 import 'seat_row.dart';
+import 'table_king_announcement.dart';
 import 'table_match_controls.dart';
 import 'table_quest_strip.dart';
 import 'table_round_panel.dart';
+import 'table_vote_banner.dart';
 import 'table_vote_track.dart';
 
 /// The board once the cards are out.
@@ -24,7 +26,7 @@ import 'table_vote_track.dart';
 /// its team sit beside them, and the transcript lives in a dock along the
 /// bottom. Nothing here reads a character, a vote or a quest card: every field
 /// it can show comes from the public [GameSnapshot].
-class TableMatchBoard extends StatelessWidget {
+class TableMatchBoard extends StatefulWidget {
   const TableMatchBoard({
     super.key,
     required this.room,
@@ -45,30 +47,77 @@ class TableMatchBoard extends StatelessWidget {
   final VoidCallback onHome;
 
   @override
+  State<TableMatchBoard> createState() => _TableMatchBoardState();
+}
+
+class _TableMatchBoardState extends State<TableMatchBoard> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(TableMatchBoard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final phase = widget.room.game.phase;
+    if (phase == oldWidget.room.game.phase) return;
+    // Both table moments sit above the board, and the MC may have scrolled
+    // down to the seats while the phones voted. Bring the announcement into
+    // view rather than leaving its first line above the fold.
+    if (phase == TablePhase.day || phase == TablePhase.votingResult) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final game = room.game;
+    final game = widget.room.game;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= kBoardBreakpoint;
         final quests = _QuestBoard(
           game: game,
-          seats: room.seats,
-          onDeal: onDeal,
-          onAdvance: onAdvance,
-          onSkipLady: onSkipLady,
-          onHome: onHome,
+          seats: widget.room.seats,
+          onDeal: widget.onDeal,
+          onAdvance: widget.onAdvance,
+          onSkipLady: widget.onSkipLady,
+          onHome: widget.onHome,
         );
         final side = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TableRoundPanel(game: game, seats: room.seats),
+            TableRoundPanel(game: game, seats: widget.room.seats),
             const SizedBox(height: Space.md),
-            _TableSeatsCard(room: room, onRelease: onRelease, onClose: onClose),
+            _TableSeatsCard(
+              room: widget.room,
+              onRelease: widget.onRelease,
+              onClose: widget.onClose,
+            ),
           ],
         );
+        // Two table moments sit across the whole board rather than inside a
+        // column: the new King taking the crown, and the vote being called. A
+        // player across the table must be able to read either from where they
+        // sit.
+        final announcement = game.dealt && game.phase == TablePhase.day
+            ? TableKingAnnouncement(
+                game: game,
+                seats: widget.room.seats,
+                onContinue: widget.onAdvance,
+              )
+            : null;
+        final voteBanner = game.phase == TablePhase.votingResult
+            ? TableVoteBanner(game: game)
+            : null;
 
         return SingleChildScrollView(
+          controller: _scroll,
           padding: const EdgeInsets.fromLTRB(
             Space.screenPadding,
             Space.sm,
@@ -83,7 +132,15 @@ class TableMatchBoard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _MatchHeader(room: room),
+                  _MatchHeader(room: widget.room),
+                  if (announcement != null) ...[
+                    const SizedBox(height: Space.sm),
+                    announcement,
+                  ],
+                  if (voteBanner != null) ...[
+                    const SizedBox(height: Space.sm),
+                    voteBanner,
+                  ],
                   const SizedBox(height: Space.sm),
                   if (wide)
                     Row(
@@ -407,6 +464,7 @@ class _ResultRow extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(width: Space.xs),
           Expanded(
             child: Text(
               twoFails ? '$names · two fails' : names,

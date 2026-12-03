@@ -11,6 +11,7 @@ import '../model/seat.dart';
 import '../model/seat_hand.dart';
 import '../player/table_client.dart';
 import '../widgets/table_quest_strip.dart';
+import '../widgets/table_vote_banner.dart';
 import 'phone_assassin_picker.dart';
 import 'phone_character_card.dart';
 import 'phone_lady_picker.dart';
@@ -91,6 +92,11 @@ class PhoneMatchView extends StatelessWidget {
   }
 
   Widget _body(BuildContext context) {
+    // Every phone hears the verdict, not just the board: the result is public
+    // the moment the last vote lands.
+    if (_game.phase == TablePhase.votingResult) {
+      return TableVoteBanner(game: _game);
+    }
     if (_hand.mustConfirm || _game.phase == TablePhase.dealing) {
       return PhoneCharacterCard(
         hand: _hand,

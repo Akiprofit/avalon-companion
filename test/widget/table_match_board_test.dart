@@ -35,6 +35,8 @@ void main() {
     int teamSize = 3,
     List<int> team = const [2, 3, 4],
     int rejections = 0,
+    int approve = 0,
+    int reject = 0,
     List<TableQuestRun> runs = const [],
     TableVerdict verdict = TableVerdict.none,
     bool? merlinIdentified,
@@ -50,6 +52,8 @@ void main() {
     teamSize: teamSize,
     failsRequired: failsPerQuest[quest - 1],
     team: team,
+    approve: approve,
+    reject: reject,
     dealt: true,
     confirmed: players,
     rejectionCount: rejections,
@@ -66,6 +70,7 @@ void main() {
     WidgetTester tester,
     GameSnapshot game, {
     Size size = const Size(1200, 800),
+    VoidCallback? onAdvance,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -79,7 +84,7 @@ void main() {
             onClose: () {},
             onRelease: (_) {},
             onDeal: () {},
-            onAdvance: () {},
+            onAdvance: onAdvance ?? () {},
             onSkipLady: () {},
             onHome: () {},
           ),
@@ -228,5 +233,130 @@ void main() {
 
     expect(side.top, greaterThan(quests.bottom));
     expect(side.left, quests.left);
+  });
+
+  testWidgets('the board announces the new King before the team is chosen', (
+    tester,
+  ) async {
+    var continued = 0;
+    await pumpBoard(
+      tester,
+      match(phase: TablePhase.day),
+      onAdvance: () => continued++,
+    );
+
+    expect(find.byKey(const Key('table_king_announcement')), findsOneWidget);
+    expect(find.text('THE NEW KING'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('table_king_name'))).data,
+      'Bo',
+      reason: 'the announcement names the real leader, not a placeholder',
+    );
+    expect(
+      find.text('Seat 2 · Quest II · 3 players. Choose the team.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('table_advance')));
+    expect(continued, 1, reason: 'Continue opens team selection');
+  });
+
+  testWidgets('a rejected team says the crown passes on', (tester) async {
+    await pumpBoard(tester, match(phase: TablePhase.day, rejections: 2));
+
+    expect(
+      find.text(
+        'The last team was rejected, so the crown passes on. '
+        'Choose a team for Quest II.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the announcement is gone once team selection starts', (
+    tester,
+  ) async {
+    await pumpBoard(tester, match());
+
+    expect(find.byKey(const Key('table_king_announcement')), findsNothing);
+    expect(find.byKey(const Key('table_advance')), findsNothing);
+  });
+
+  testWidgets('the vote is called as approved', (tester) async {
+    await pumpBoard(
+      tester,
+      match(phase: TablePhase.votingResult, approve: 4, reject: 1),
+    );
+
+    expect(find.byKey(const Key('table_vote_banner')), findsOneWidget);
+    expect(find.text('TEAM APPROVED'), findsOneWidget);
+    expect(find.text('4 approved · 1 rejected'), findsOneWidget);
+  });
+
+  testWidgets('the vote is called as rejected', (tester) async {
+    await pumpBoard(
+      tester,
+      match(phase: TablePhase.votingResult, approve: 2, reject: 3),
+    );
+
+    expect(find.text('TEAM REJECTED'), findsOneWidget);
+    expect(find.text('2 approved · 3 rejected'), findsOneWidget);
+  });
+
+  testWidgets('the King announcement scrolls itself into view', (tester) async {
+    tester.view.physicalSize = const Size(400, 500);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    late StateSetter setBoard;
+    var game = match(phase: TablePhase.teamSelection);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              setBoard = setState;
+              return TableMatchBoard(
+                room: room(game),
+                onClose: () {},
+                onRelease: (_) {},
+                onDeal: () {},
+                onAdvance: () {},
+                onSkipLady: () {},
+                onHome: () {},
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels,
+      greaterThan(0),
+      reason: 'the MC can scroll the board down to the seats',
+    );
+
+    setBoard(() => game = match(phase: TablePhase.day));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels,
+      0,
+      reason: 'the crown is brought back to the top of the glass',
+    );
   });
 }

@@ -48,6 +48,16 @@ development phase, in the order the plan defines them.
   read back quest by quest. A wide screen puts the round to the right of the quests; a narrow one
   stacks it underneath. Nothing on the board reads a hand, a vote or a card: the panel names the
   leader, the team, the quest and the round's status, all from the public snapshot.
+- **A new King takes the crown as a table event.** Every time the leadership token moves — the first
+  draw, a rejected team, the next quest — the board names the new King across the whole glass in the
+  display face, with a gold reveal, the seat and quest they are about to lead, and a Continue button
+  that opens team selection. A rejection says why the crown moved. The board brings the announcement
+  back into view even if the MC had scrolled to the seats, and on a board held sideways the name and
+  Continue share the row so neither is lost under the narrator. The phone header keeps its own "You
+  are the King" line, so no player has to ask who leads.
+- **The table vote is called out.** When the last phone votes, the board and every phone show TEAM
+  APPROVED or TEAM REJECTED in the match colour with the tally. The verdict uses the engine's own
+  strict-majority rule, so the glass cannot announce a team the match will then refuse.
 - **The narrator keeps its transport under the board.** A dock along the bottom carries the whole
   night — play and pause, previous, next, replay, finish, the line and its position, the language
   switch and the speed and delay sliders — and expands from a single line to a full panel without

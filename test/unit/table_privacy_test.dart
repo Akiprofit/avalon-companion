@@ -10,8 +10,9 @@ import 'package:avalon_companion/core/constants/app_info.dart';
 /// "Table Mode never sees a character" — it is narrower and testable:
 ///
 /// - only the bridge may name a character, a role or an allegiance;
-/// - only the bridge, the controller (which wires the engine in) and the quest
-///   strip (which reads one display enum) may import the engine at all;
+/// - only the bridge, the controller (which wires the engine in), the quest
+///   strip (one display enum) and the vote widgets (the public rule table) may
+///   import the engine at all;
 /// - the public snapshot has no field for a role, and the board screen cannot
 ///   read a hand;
 /// - a hand is sent to one seat, never broadcast.
@@ -68,6 +69,9 @@ void main() {
       // The vote track prints the official five rejection positions, so it
       // reads the rule table's limit rather than keeping a second copy of it.
       'lib/features/table_mode/widgets/table_vote_track.dart',
+      // The vote banner calls the verdict with the engine's own majority rule,
+      // so the words on the glass cannot disagree with the match.
+      'lib/features/table_mode/widgets/table_vote_banner.dart',
     };
 
     for (final file in dartFilesIn(tableMode)) {
@@ -102,6 +106,17 @@ void main() {
         .toList();
     expect(trackImports, hasLength(1));
     expect(trackImports.single, contains('avalon_tables.dart'));
+
+    // The vote banner reads the same majority rule, and nothing else.
+    final banner = codeOf(
+      File('lib/features/table_mode/widgets/table_vote_banner.dart'),
+    );
+    final bannerImports = RegExp(r"import '[^']*game_engine[^']*';")
+        .allMatches(banner)
+        .map((match) => match[0]!)
+        .toList();
+    expect(bannerImports, hasLength(1));
+    expect(bannerImports.single, contains('avalon_tables.dart'));
   });
 
   test('the public snapshot has no field for a role', () {
