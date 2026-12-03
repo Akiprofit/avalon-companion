@@ -121,11 +121,16 @@ a card turns over.
 
 ## 6. What the tablet shows
 
-The host dashboard keeps every solo screen it has and adds a table strip:
+The host dashboard keeps every solo screen it has and adds a table board:
 
 - **Room** — code, QR, seats (already shipped).
-- **The quest board** — the same board the solo game uses, fed by the public
-  snapshot, so it is identical on the tablet and on every phone.
+- **The quest board** — one carved slab rather than a stack of cards. The five
+  quests run along a gold path as board-game spaces, each carrying its numeral,
+  the team it needs and whether it is held, lost, in play or still locked. On a
+  phone the path turns down the glass instead of shrinking into a strip, so all
+  five spaces stay readable. The rejection rail is forged into the board's foot:
+  five connected seals, the hammer on the next position, the third seal marked,
+  and the five-rejection rule stated in words.
 - **The deal** — a state pill and a count only: "Cards out", "3 of 5 players have
   seen their card". Never a character name, never a seat next to a name.
 - **The vote** — "3 of 5 votes in", then the tally.
@@ -138,6 +143,8 @@ The host dashboard keeps every solo screen it has and adds a table strip:
   end the night, draw the first King, choose the team. A phase the phones own
   shows their count instead ("3 of 5 votes are in"), so the MC never presses
   through a turn the table is playing.
+- **The round rail** — the King, the proposed team and the live count on a
+  compact slab beside the board on a tablet, beneath it on a phone.
 - **The roster** — starting a match opens the composition editor, prefilled with
   the official set for the table size. Good and evil totals are checked against
   the rulebook, the start button waits for a legal set, and the set the picker
@@ -159,7 +166,7 @@ The tablet is also the narrator: narration controls stay exactly where they are.
 8. Privacy test rewritten around the wire models. **Done.**
 9. Hardware run on the A36 + A32. **Next.**
 
-`flutter analyze` is clean and the full suite (654 tests) passes. The tablet's
+`flutter analyze` is clean and the full suite (658 tests) passes. The tablet's
 own tests prove the board gates the start on five seats, deals once, and prints
 no character name from the deal. The roster picker is tested for the official
 set, an illegal edit, a custom set reaching the deal, and a roster that stays

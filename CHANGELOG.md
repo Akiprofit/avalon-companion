@@ -7,6 +7,14 @@ development phase, in the order the plan defines them.
 
 ### Changed
 
+- **The match board is a board, not a dashboard.** The running match now sits on one carved slab:
+  five quests as connected board-game spaces along a gold path — numeral, team size, held/lost/in
+  play/locked, with the live quest wearing the heavier gold frame — and the five-rejection rail
+  forged into the board's foot with a hammer, a marked third seal and the rule in words. The King,
+  the proposed team and the live count move to a compact rail beside the board on a tablet and
+  beneath it on a phone. A narrow phone turns the quest path down the glass rather than shrinking
+  the spaces, so all five quests and rejection markers stay legible. Every value still comes from
+  the public snapshot; the deal, roles and votes remain unreadable from the board.
 - **The board is back in the companion.** Virtual Avalon is archived; one APK hosts, narrates and
   plays, with the device role chosen in Settings. Two hardware findings from the split are now in
   the host code and pinned by tests: the board re-reads its Wi-Fi address every ten seconds while a

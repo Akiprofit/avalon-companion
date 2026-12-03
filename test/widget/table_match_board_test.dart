@@ -359,4 +359,147 @@ void main() {
       reason: 'the crown is brought back to the top of the glass',
     );
   });
+
+  testWidgets(
+    'all five quest spaces carry their state and the live one is lit',
+    (tester) async {
+      await pumpBoard(
+        tester,
+        match(
+          runs: const [
+            TableQuestRun(quest: 1, success: true, seats: [1, 2]),
+          ],
+        ),
+      );
+
+      for (var quest = 1; quest <= 5; quest++) {
+        expect(
+          find.byKey(Key('table_quest_space_$quest')),
+          findsOneWidget,
+          reason: 'the board shows all five spaces, not just the live one',
+        );
+      }
+
+      expect(
+        tester.widget<Text>(find.byKey(const Key('quest_status_1'))).data,
+        'HELD',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('quest_status_2'))).data,
+        'IN PLAY',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('quest_status_4'))).data,
+        'LOCKED',
+      );
+
+      final live = _borderWidth(tester, 2);
+      final locked = _borderWidth(tester, 4);
+      expect(
+        live,
+        greaterThan(locked),
+        reason: 'the quest under way wears the heavier gold frame',
+      );
+    },
+  );
+
+  testWidgets('the rejection rail reads every count from none to five', (
+    tester,
+  ) async {
+    for (var rejections = 0; rejections <= 5; rejections++) {
+      await pumpBoard(tester, match(rejections: rejections));
+
+      expect(
+        find.byKey(const Key('table_vote_marker')),
+        findsOneWidget,
+        reason: 'the hammer always marks where the next rejection lands',
+      );
+      for (var slot = 0; slot < 5; slot++) {
+        expect(
+          find.byKey(ValueKey('vote_slot_$slot')),
+          findsOneWidget,
+          reason: 'all five rejection positions stay on the board',
+        );
+      }
+      expect(
+        find.text(
+          rejections == 0 ? 'No rejected teams' : '$rejections rejected',
+        ),
+        findsOneWidget,
+      );
+    }
+
+    await pumpBoard(tester, match(rejections: 5));
+    expect(
+      find.text('Five rejected teams in a row. Evil wins.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a phone holds the whole board in both orientations', (
+    tester,
+  ) async {
+    for (final size in const [Size(360, 800), Size(800, 360)]) {
+      await pumpBoard(tester, match(), size: size);
+
+      expect(tester.takeException(), isNull);
+      for (var quest = 1; quest <= 5; quest++) {
+        expect(find.byKey(Key('table_quest_space_$quest')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('table_vote_marker')), findsOneWidget);
+    }
+  });
+
+  testWidgets('a tablet keeps the board primary in either orientation', (
+    tester,
+  ) async {
+    await pumpBoard(tester, match(), size: const Size(1024, 768));
+
+    final landscapeBoard = tester.getRect(
+      find.byKey(const Key('table_host_match')),
+    );
+    final landscapeRail = tester.getRect(
+      find.byKey(const Key('table_host_seats')),
+    );
+    expect(
+      landscapeRail.left,
+      greaterThan(landscapeBoard.right),
+      reason: 'a landscape tablet puts the compact rail beside the board',
+    );
+    expect(
+      landscapeBoard.width,
+      greaterThan(landscapeRail.width),
+      reason: 'the quests keep the larger share of the glass',
+    );
+
+    await pumpBoard(tester, match(), size: const Size(800, 1280));
+
+    final portraitBoard = tester.getRect(
+      find.byKey(const Key('table_host_match')),
+    );
+    final portraitRail = tester.getRect(
+      find.byKey(const Key('table_host_seats')),
+    );
+    expect(
+      portraitRail.top,
+      greaterThan(portraitBoard.bottom),
+      reason: 'a portrait tablet stacks the rail under the board',
+    );
+    expect(
+      portraitBoard.width,
+      greaterThan(700),
+      reason: 'the board is not shrunk into a card on a tablet',
+    );
+  });
+}
+
+double _borderWidth(WidgetTester tester, int quest) {
+  final container = tester.widget<AnimatedContainer>(
+    find.descendant(
+      of: find.byKey(Key('table_quest_tile_$quest')),
+      matching: find.byType(AnimatedContainer),
+    ),
+  );
+  final decoration = container.decoration! as BoxDecoration;
+  return decoration.border!.top.width;
 }

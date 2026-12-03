@@ -100,9 +100,32 @@ abstract final class TableMetrics {
   static const emblem = 72.0;
   static const emblemLarge = 88.0;
 
+  /// A quest space on the board itself. The board is a tabletop, not a strip:
+  /// the wide board gets the largest tiles, a board held sideways the compact
+  /// ones, and a phone stacks them down the glass.
+  static const questSpaceLarge = 124.0;
+  static const questSpace = 104.0;
+  static const questSpaceSmall = 84.0;
+
+  /// The gold path that joins one quest space to the next.
+  static const questPath = 3.0;
+
+  /// The board slab: frame thickness, corner radius and inner padding.
+  static const boardFrame = 2.0;
+  static const boardRadius = 20.0;
+  static const boardPadding = 20.0;
+
+  /// The width at which the quest board and its compact side rail share the
+  /// glass instead of stacking.
+  static const railBreakpoint = 860.0;
+
   /// The diameter of one rejection position, and of the moving marker.
   static const voteSlot = 28.0;
   static const voteMarker = 34.0;
+
+  /// A forged rejection seal on the board's foot, and the compact one.
+  static const rejectionSeal = 40.0;
+  static const rejectionSealSmall = 32.0;
 
   /// Height of the narrator dock when it is collapsed.
   static const narratorCollapsed = 64.0;

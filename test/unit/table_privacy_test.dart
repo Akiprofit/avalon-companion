@@ -66,6 +66,9 @@ void main() {
       'lib/features/table_mode/host/table_game_bridge.dart',
       'lib/features/table_mode/host/table_host_controller.dart',
       'lib/features/table_mode/widgets/table_quest_strip.dart',
+      // The board's quest path draws the same five display states as the
+      // strip, so it reads the same display enum and nothing else.
+      'lib/features/table_mode/widgets/table_quest_path.dart',
       // The vote track prints the official five rejection positions, so it
       // reads the rule table's limit rather than keeping a second copy of it.
       'lib/features/table_mode/widgets/table_vote_track.dart',
@@ -94,6 +97,17 @@ void main() {
         .toList();
     expect(engineImports, hasLength(1));
     expect(engineImports.single, contains('quest_slot.dart'));
+
+    // The board's path reads the same display enum, and nothing else.
+    final path = codeOf(
+      File('lib/features/table_mode/widgets/table_quest_path.dart'),
+    );
+    final pathImports = RegExp(r"import '[^']*game_engine[^']*';")
+        .allMatches(path)
+        .map((match) => match[0]!)
+        .toList();
+    expect(pathImports, hasLength(1));
+    expect(pathImports.single, contains('quest_slot.dart'));
 
     // The vote track may read the rule table and nothing else: no match state,
     // no role and no deal.

@@ -13,13 +13,22 @@ import '../model/seat.dart';
 /// Nothing here can show a character: [Seat] has none, and this widget imports
 /// only [Seat].
 class SeatRow extends StatelessWidget {
-  const SeatRow({super.key, required this.seat, this.onRelease});
+  const SeatRow({
+    super.key,
+    required this.seat,
+    this.onRelease,
+    this.compact = false,
+  });
 
   final Seat seat;
 
   /// Null for a seat whose phone is present: a connected player is released by
   /// leaving, not by the MC.
   final VoidCallback? onRelease;
+
+  /// The board's side rail is narrow; a compact row keeps the number, name and
+  /// presence dot without the full status pill.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -28,15 +37,23 @@ class SeatRow extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: compact ? 28 : 32,
+            height: compact ? 28 : 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppColors.surfaceRaised,
               border: Border.all(color: AppColors.divider),
             ),
-            child: Text('${seat.number}', style: AppText.numeral),
+            child: Text(
+              '${seat.number}',
+              style: compact
+                  ? AppText.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.parchment,
+                    )
+                  : AppText.numeral,
+            ),
           ),
           const SizedBox(width: Space.sm),
           Expanded(
@@ -47,10 +64,23 @@ class SeatRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          StatusIndicator(
-            label: seat.connected ? 'Connected' : 'Away',
-            tone: seat.connected ? StatusTone.success : StatusTone.danger,
-          ),
+          if (compact)
+            Semantics(
+              label: seat.connected ? 'Connected' : 'Away',
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: seat.connected ? AppColors.success : AppColors.danger,
+                ),
+              ),
+            )
+          else
+            StatusIndicator(
+              label: seat.connected ? 'Connected' : 'Away',
+              tone: seat.connected ? StatusTone.success : StatusTone.danger,
+            ),
           if (onRelease != null)
             AvalonIconButton(
               icon: Icons.person_remove_outlined,

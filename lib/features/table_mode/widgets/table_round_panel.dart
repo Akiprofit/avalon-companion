@@ -3,22 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_metrics.dart';
 import '../../../core/theme/app_text.dart';
-import '../../../core/widgets/medieval_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../model/game_snapshot.dart';
 import '../model/seat.dart';
 
-/// The human facts of the round: who leads, what team is on the table, and
-/// what every phone is doing right now.
+/// The human facts of the round: who holds the crown, what team is on the
+/// table, and what every phone is doing right now.
 ///
-/// It reads [GameSnapshot] and the public roster only. It can count votes and
-/// cards, because those counts are public; it cannot name a choice, and there
-/// is no field on the snapshot it could read one from.
+/// It is not a card of its own. The board's side rail provides the surface, so
+/// the round reads as one engraved column beside the quests rather than a
+/// second dashboard panel. It reads [GameSnapshot] and the public roster only:
+/// it can count votes and cards, but it cannot name a choice.
 class TableRoundPanel extends StatelessWidget {
-  const TableRoundPanel({super.key, required this.game, required this.seats});
+  const TableRoundPanel({
+    super.key,
+    required this.game,
+    required this.seats,
+    this.dense = false,
+  });
 
   final GameSnapshot game;
   final List<Seat> seats;
+
+  /// A board held sideways tightens the column without hiding a fact.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -27,94 +35,121 @@ class TableRoundPanel extends StatelessWidget {
     final teamReady = team.isNotEmpty;
     final twoFails = game.failsRequired > 1;
 
-    return MedievalCard(
+    return Column(
       key: const Key('table_round_panel'),
-      showTopRule: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SectionHeader(title: 'The round', padding: EdgeInsets.zero),
-          Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SectionHeader(title: 'The round', padding: EdgeInsets.zero),
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: dense ? Space.xs : Space.sm,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceRaised.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(Radii.chip),
+            border: Border.all(color: AppColors.gold.withValues(alpha: 0.28)),
+          ),
+          child: Row(
             children: [
-              const Icon(Icons.flag_outlined, size: 18, color: AppColors.gold),
+              const Icon(
+                Icons.workspace_premium_outlined,
+                size: 18,
+                color: AppColors.gold,
+              ),
               const SizedBox(width: Space.xs),
               Expanded(
-                child: Text(
-                  leader ?? 'No leader yet',
-                  key: const Key('table_leader_name'),
-                  style: AppText.bodyStrong.copyWith(
-                    color: leader == null
-                        ? AppColors.mutedText
-                        : AppColors.parchment,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'THE KING',
+                      style: AppText.caption.copyWith(
+                        fontSize: 9,
+                        letterSpacing: 1.6,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.mutedGold,
+                      ),
+                    ),
+                    Text(
+                      leader ?? 'No leader yet',
+                      key: const Key('table_leader_name'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.bodyStrong.copyWith(
+                        color: leader == null
+                            ? AppColors.mutedText
+                            : AppColors.parchment,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (leader != null)
                 MetaPill(label: 'Seat ${game.leader}', color: AppColors.gold),
             ],
           ),
-          const SizedBox(height: Space.sm),
+        ),
+        SizedBox(height: dense ? Space.xs : Space.sm),
+        Row(
+          children: [
+            const Expanded(
+              child: Text('THE TEAM', style: AppText.sectionTitle),
+            ),
+            MetaPill(
+              label: teamReady
+                  ? '${team.length} of ${game.teamSize}'
+                  : '0 of ${game.teamSize}',
+              color: team.length == game.teamSize && teamReady
+                  ? AppColors.gold
+                  : AppColors.mutedText,
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.xxs),
+        Text(
+          teamReady ? team.join(', ') : 'No team proposed.',
+          key: const Key('table_team_names'),
+          style: teamReady
+              ? AppText.body
+              : AppText.caption.copyWith(color: AppColors.mutedText),
+        ),
+        SizedBox(height: dense ? Space.xs : Space.sm),
+        Text(
+          _questLine(twoFails),
+          key: const Key('table_quest_line'),
+          style: AppText.caption.copyWith(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: Space.xxs),
+        Text(
+          _statusLine(),
+          key: const Key('table_round_status'),
+          style: AppText.caption.copyWith(color: AppColors.mutedGold),
+        ),
+        if (game.lady != null) ...[
+          SizedBox(height: dense ? Space.xs : Space.sm),
           const Divider(height: 1),
-          const SizedBox(height: Space.sm),
+          SizedBox(height: dense ? Space.xs : Space.sm),
           Row(
             children: [
-              const Expanded(
-                child: Text('THE TEAM', style: AppText.sectionTitle),
+              const Icon(
+                Icons.water_drop_outlined,
+                size: 16,
+                color: AppColors.questSuccessRim,
               ),
-              MetaPill(
-                label: teamReady
-                    ? '${team.length} of ${game.teamSize}'
-                    : '0 of ${game.teamSize}',
-                color: team.length == game.teamSize && teamReady
-                    ? AppColors.gold
-                    : AppColors.mutedText,
+              const SizedBox(width: Space.xs),
+              Expanded(
+                child: Text(
+                  _ladyLine(),
+                  key: const Key('table_lady_line'),
+                  style: AppText.caption,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: Space.xxs),
-          Text(
-            teamReady ? team.join(', ') : 'No team proposed.',
-            key: const Key('table_team_names'),
-            style: teamReady
-                ? AppText.body
-                : AppText.caption.copyWith(color: AppColors.mutedText),
-          ),
-          const SizedBox(height: Space.sm),
-          Text(
-            _questLine(twoFails),
-            key: const Key('table_quest_line'),
-            style: AppText.caption.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: Space.xxs),
-          Text(
-            _statusLine(),
-            key: const Key('table_round_status'),
-            style: AppText.caption.copyWith(color: AppColors.mutedGold),
-          ),
-          if (game.lady != null) ...[
-            const SizedBox(height: Space.sm),
-            const Divider(height: 1),
-            const SizedBox(height: Space.sm),
-            Row(
-              children: [
-                const Icon(
-                  Icons.water_drop_outlined,
-                  size: 16,
-                  color: AppColors.questSuccessRim,
-                ),
-                const SizedBox(width: Space.xs),
-                Expanded(
-                  child: Text(
-                    _ladyLine(),
-                    key: const Key('table_lady_line'),
-                    style: AppText.caption,
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 

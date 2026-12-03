@@ -48,24 +48,7 @@ class TableQuestStrip extends StatelessWidget {
     );
   }
 
-  List<QuestSlot> _slots() {
-    final played = {for (final run in game.runs) run.quest: run.success};
-    final live = switch (game.phase) {
-      TablePhase.teamSelection ||
-      TablePhase.teamVoting ||
-      TablePhase.votingResult ||
-      TablePhase.quest => game.quest,
-      _ => 0,
-    };
-    return [
-      for (var quest = 1; quest <= 5; quest++)
-        switch (played[quest]) {
-          true => QuestSlot.success,
-          false => QuestSlot.fail,
-          null => quest == live ? QuestSlot.current : QuestSlot.pending,
-        },
-    ];
-  }
+  List<QuestSlot> _slots() => tableQuestSlots(game);
 
   String _caption() {
     if (game.isFinished) {
@@ -89,6 +72,31 @@ class TableQuestStrip extends StatelessWidget {
     5 => 'V',
     _ => '$quest',
   };
+}
+
+/// The five quests as the board reads them.
+///
+/// Resolved quests come from the public runs; the quest under way is current
+/// from the moment a team is proposed until its result is recorded; everything
+/// else is still locked. Both the phone strip and the table board use this, so
+/// the two can never disagree about where the match has reached.
+List<QuestSlot> tableQuestSlots(GameSnapshot game) {
+  final played = {for (final run in game.runs) run.quest: run.success};
+  final live = switch (game.phase) {
+    TablePhase.teamSelection ||
+    TablePhase.teamVoting ||
+    TablePhase.votingResult ||
+    TablePhase.quest => game.quest,
+    _ => 0,
+  };
+  return [
+    for (var quest = 1; quest <= 5; quest++)
+      switch (played[quest]) {
+        true => QuestSlot.success,
+        false => QuestSlot.fail,
+        null => quest == live ? QuestSlot.current : QuestSlot.pending,
+      },
+  ];
 }
 
 /// The verdict, as a single line in the match colour.
