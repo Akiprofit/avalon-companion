@@ -3,7 +3,7 @@
 All notable changes to Avalon Companion are recorded here. One entry per completed
 development phase, in the order the plan defines them.
 
-## [Unreleased] — One app, a quest board, and the full table
+## [1.13.0] — One app, a quest board, and the full table (2026-12-04)
 
 ### Changed
 
@@ -135,7 +135,7 @@ development phase, in the order the plan defines them.
 | Check | Result |
 | --- | --- |
 | `flutter analyze` | No issues found |
-| `flutter test` | 647 tests pass |
+| `flutter test` | 688 tests pass |
 | Team sizes | Pinned to the rulebook table for 5–10 players, every quest |
 | Quest IV | Two fail cards at 7–10, one at 5–6; no other quest ever asks for two |
 | The deal | Every seat ends with one character, no two alike, and a resend never changes a card; the board prints no character |
@@ -144,6 +144,14 @@ development phase, in the order the plan defines them.
 | Card art | Every dealable character has its own file; 736 KB of WebP, not 16 MB of PNG |
 | Board address | Follows a changed Wi-Fi address; keeps the last one when the network drops |
 | Cellular links | Never advertised as the board's address |
+| Release APK | Signed **1.13.0+37** (96 016 480 bytes, 91.6 MB); SHA-256 `9C66ECCE3E8731C7008150CEFFF848052CBDB83C9D44263245426862D627746C` |
+| Update check | Unit tests pin the numeric comparison, the up-to-date answer, the failure, and the Wi-Fi-only automatic pass; widget tests pin the idle card, the newer release, the in-app download, the progress bar, the mobile-data refusal, the install-permission retry and the APK-less fallback |
+
+Not tested on a device: the update flow. The Wi-Fi auto-check, the streamed download and
+Android's installer prompt are covered by unit and widget tests and the release build
+compiles the FileProvider and the installer bridge, but no phone was attached during this
+release, and no published release is newer than 1.13.0, so the "Update available" branch
+could not be walked end to end.
 
 ## [1.11.0] — At the table (2026-11-26)
 
