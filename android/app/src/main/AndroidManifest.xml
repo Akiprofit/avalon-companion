@@ -1,11 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Table Mode hosts one room on the local network. INTERNET is what opens
-         the socket. The only outbound request is the update check the MC starts
-         from Home or Settings; solo mode and Table mode never reach the
-         internet on their own. Local network access is granted implicitly for
-         apps targeting SDK 36; ACCESS_LOCAL_NETWORK is only needed from SDK 37
-         (see docs/table-mode-plan.md §1). -->
+         the socket. The only other outbound request is the update check: it
+         runs once when the app opens on Wi-Fi and again when the MC taps the
+         button; solo play and narration never reach the internet. Local network
+         access is granted implicitly for apps targeting SDK 36;
+         ACCESS_LOCAL_NETWORK is only needed from SDK 37 (see
+         docs/table-mode-plan.md §1). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The update flow asks whether the active connection is Wi-Fi before it
+         checks or downloads, so a match is never billed for an APK. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 8+ needs this to hand a downloaded APK to the package
+         installer. The app is distributed from GitHub, not the Play Store. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Scanning the board's QR. The scanner plugin declares this too; stating
          it here keeps the permission list readable in one place. -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -38,6 +45,18 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Exposes the downloaded APK in the app cache to Android's package
+             installer. The provider is not exported; the installer gets a
+             one-shot read grant through the install intent. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -64,6 +83,12 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+        <!-- Android 11+ package visibility: the update flow opens the package
+             installer with the downloaded APK. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:mimeType="application/vnd.android.package-archive"/>
         </intent>
     </queries>
 </manifest>

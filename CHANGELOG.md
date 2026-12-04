@@ -34,13 +34,14 @@ development phase, in the order the plan defines them.
 
 ### Added
 
-- **The app can offer its own next release.** Home and Settings now carry a quiet
-  "Latest release" card with one button: it asks GitHub for the newest published release,
-  compares it numerically with the installed version, and offers the APK (or the release
-  page when the release has no asset) in the phone's browser. It never checks at launch
-  and never polls, so the offline promise holds, and the privacy note says so. Six widget
-  tests and a version-comparison suite pin the silent idle state, the newer release, the
-  up-to-date answer, the offline failure, the APK-less fallback and the in-flight label.
+- **The app can offer its own next release, and fetch it in the app.** Home and Settings
+  carry a quiet "Latest release" card. When the phone is on Wi-Fi the shell checks GitHub
+  once for the newest published release; the card's button checks again on any connection.
+  A newer release downloads into app storage with a progress bar, hands the APK to
+  Android's installer, and keeps the file out of Downloads. Mobile data never carries the
+  APK, a release with no asset still opens its page in the browser, and the download is
+  deleted on the next cold start. Narrating and solo play still need no network, and Table
+  Mode still stays on the table's own Wi-Fi. The privacy note says exactly that.
 - **Hold to reveal your card.** The private card now starts face down with the pack's own card
   back, a gold rim and the line "Hold to reveal your character". Holding it for three seconds
   fills a gold ring around the card, lifts and brightens it, then turns it over on a 3D Y-axis

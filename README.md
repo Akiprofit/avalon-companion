@@ -37,7 +37,7 @@ The latest signed Android APK is on the
 [**Releases page**](https://github.com/Akiprofit/avalon-companion/releases/latest).
 
 - Android **7.0 and newer**
-- Works completely offline
+- Works offline: narrating and solo play need no network at all
 - Release build signed for installation outside the Play Store
 - One APK for arm64, arm and x86_64
 
@@ -53,6 +53,11 @@ The latest signed Android APK is on the
 > **Updating:** install a newer APK over the old one. Keep the same package and
 > signing key. Updating keeps every saved match, the history and the settings.
 > Uninstalling the app deletes them.
+>
+> **Updating from the app:** Home and Settings show a **Latest release** card.
+> On Wi-Fi the app checks GitHub when it opens; tap **Download update** to fetch
+> the APK into the app and open Android's installer. The download never uses
+> mobile data, and narrating or playing solo still needs no network at all.
 
 ### Install over USB (optional)
 

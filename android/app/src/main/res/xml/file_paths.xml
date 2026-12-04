@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- The update download is written to <cache>/updates and handed to the
+         package installer through this one path. Nothing else is exposed. -->
+    <cache-path name="updates" path="updates/" />
+</paths>

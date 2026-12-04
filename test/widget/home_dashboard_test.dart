@@ -67,7 +67,7 @@ void main() {
     expect(
       find.byKey(const Key('update_card')),
       findsOneWidget,
-      reason: 'Home offers the manual update check without polling',
+      reason: 'Home offers the update card',
     );
   });
 

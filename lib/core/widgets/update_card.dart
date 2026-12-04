@@ -11,12 +11,12 @@ import 'primary_button.dart';
 import 'secondary_button.dart';
 import 'timed_snack_bar.dart';
 
-/// The manual update check, shown on Home and in Settings.
+/// The update check, shown on Home and in Settings.
 ///
-/// Nothing happens until the MC taps the button: the app never checks at launch
-/// and never polls, so an install that ignores this card stays fully offline.
-/// The card reports one of five states — idle, checking, up to date, a newer
-/// release on GitHub, or a failed check — and opens the APK in the browser.
+/// The shell checks quietly when the phone is on Wi-Fi; this card checks again
+/// when the MC taps the button. A newer release downloads into app storage with
+/// a progress bar and is handed to Android's installer, so the browser and the
+/// Downloads folder are not involved. Mobile data is never used for the APK.
 class UpdateCard extends ConsumerWidget {
   const UpdateCard({super.key, this.dense = false});
 
@@ -27,30 +27,45 @@ class UpdateCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(updateControllerProvider);
     final release = state.release;
-    final checking = state.isChecking;
+    final downloading = state.isDownloading;
+    final installing = state.status == UpdateStatus.installing;
 
     final title = switch (state.status) {
       UpdateStatus.available => 'Update available',
+      UpdateStatus.downloading => 'Downloading update',
+      UpdateStatus.installing => 'Opening the installer',
+      UpdateStatus.ready => 'Ready to install',
       UpdateStatus.upToDate => 'Up to date',
-      UpdateStatus.failed => 'Update check failed',
+      UpdateStatus.failed => release == null
+          ? 'Update check failed'
+          : 'Update failed',
       UpdateStatus.checking => 'Checking for updates',
       UpdateStatus.idle => 'Latest release',
     };
 
     final message = switch (state.status) {
       UpdateStatus.available =>
-        'Version ${release?.version ?? 'newer'} is on GitHub. Install it over '
-            'this copy; your saved matches and settings stay.',
+        dense
+            ? 'Version ${release?.version ?? 'newer'} is ready. Download it in '
+                  'the app; your saved matches stay.'
+            : 'Version ${release?.version ?? 'newer'} is on GitHub. Download '
+                  'it in the app; your saved matches and settings stay.',
+      UpdateStatus.downloading =>
+        'Downloading version ${release?.version ?? ''} over Wi-Fi…',
+      UpdateStatus.installing => 'Handing the download to Android…',
+      UpdateStatus.ready => state.message ?? 'The installer is open.',
       UpdateStatus.upToDate =>
         'This device is current. The latest published release is '
             '${release?.tag ?? 'the one installed'}.',
-      UpdateStatus.failed => state.message ?? 'The update check failed.',
+      UpdateStatus.failed => state.message ?? 'The update failed.',
       UpdateStatus.checking => 'Asking GitHub for the latest release…',
       UpdateStatus.idle =>
         dense
-            ? 'Ask GitHub for the latest release.'
-            : 'Checks GitHub only when you ask. Nothing about you or your '
-                  'matches is sent.',
+            ? 'Checks GitHub over Wi-Fi, or when you ask. Nothing about you is '
+                  'sent.'
+            : 'When the phone is on Wi-Fi, the app checks GitHub for a newer '
+                  'release; the button checks on any connection. Nothing about '
+                  'you or your matches is sent.',
     };
 
     return MedievalCard(
@@ -92,44 +107,168 @@ class UpdateCard extends ConsumerWidget {
             key: const Key('update_message'),
             style: AppText.caption,
           ),
-          const SizedBox(height: Space.sm),
-          if (state.hasUpdate) ...[
-            PrimaryButton(
-              key: const Key('update_download'),
-              label: 'Download update',
-              icon: Icons.download_rounded,
-              onPressed: () => _open(context, ref, release!.downloadUri),
-            ),
-            if (!dense) ...[
-              const SizedBox(height: Space.xs),
-              SecondaryButton(
-                key: const Key('update_release_page'),
-                label: 'Release notes',
-                icon: Icons.open_in_new_rounded,
-                onPressed: () =>
-                    _open(context, ref, Uri.parse(release!.releaseUrl)),
+          if (downloading) ...[
+            const SizedBox(height: Space.sm),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                key: const Key('update_progress'),
+                value: state.progress,
+                minHeight: 6,
+                backgroundColor: AppColors.divider,
+                valueColor: const AlwaysStoppedAnimation(AppColors.gold),
               ),
-            ],
-          ] else
-            SecondaryButton(
-              key: const Key('update_check'),
-              label: checking ? 'Checking…' : 'Check for updates',
-              icon: checking ? null : Icons.refresh_rounded,
-              onPressed: checking
-                  ? null
-                  : () => ref.read(updateControllerProvider.notifier).check(),
             ),
-          if (state.hasUpdate && dense) ...[
             const SizedBox(height: Space.xxs),
             Text(
-              'Installed: ${AppInfo.version}. The download opens in your '
-              'browser; install it over this copy.',
+              _progressLabel(state),
+              style: AppText.caption.copyWith(fontSize: 11),
+            ),
+          ] else if (installing) ...[
+            const SizedBox(height: Space.sm),
+            const LinearProgressIndicator(
+              key: Key('update_progress'),
+              minHeight: 4,
+              backgroundColor: AppColors.divider,
+              valueColor: AlwaysStoppedAnimation(AppColors.gold),
+            ),
+          ] else ...[
+            const SizedBox(height: Space.sm),
+            ..._actions(context, ref, state),
+          ],
+          if (state.status == UpdateStatus.available && dense) ...[
+            const SizedBox(height: Space.xxs),
+            Text(
+              'Installed: ${AppInfo.version}. The APK downloads in the app and '
+              'opens Android\'s installer.',
               style: AppText.caption.copyWith(fontSize: 11),
             ),
           ],
         ],
       ),
     );
+  }
+
+  List<Widget> _actions(
+    BuildContext context,
+    WidgetRef ref,
+    UpdateState state,
+  ) {
+    final release = state.release;
+    final hasApk = release?.apkUrl != null;
+    final checking = state.isChecking;
+
+    if (state.status == UpdateStatus.ready) {
+      return [
+        PrimaryButton(
+          key: const Key('update_install'),
+          label: 'Open installer',
+          icon: Icons.install_mobile_rounded,
+          onPressed: () =>
+              ref.read(updateControllerProvider.notifier).installDownloaded(),
+        ),
+        if (!dense) ...[
+          const SizedBox(height: Space.xs),
+          SecondaryButton(
+            key: const Key('update_release_page'),
+            label: 'Release notes',
+            icon: Icons.open_in_new_rounded,
+            onPressed: () => _releaseNotes(context, ref),
+          ),
+        ],
+      ];
+    }
+
+    if (state.status == UpdateStatus.available) {
+      return [
+        PrimaryButton(
+          key: const Key('update_download'),
+          label: hasApk ? 'Download update' : 'Open release page',
+          icon: hasApk ? Icons.download_rounded : Icons.open_in_new_rounded,
+          onPressed: () => _download(context, ref),
+        ),
+        if (!dense) ...[
+          const SizedBox(height: Space.xs),
+          SecondaryButton(
+            key: const Key('update_release_page'),
+            label: 'Release notes',
+            icon: Icons.open_in_new_rounded,
+            onPressed: () => _releaseNotes(context, ref),
+          ),
+        ],
+      ];
+    }
+
+    if (state.status == UpdateStatus.failed) {
+      // A failed check has no release to retry; a failed download does.
+      if (release == null) {
+        return [
+          SecondaryButton(
+            key: const Key('update_check'),
+            label: 'Try again',
+            icon: Icons.refresh_rounded,
+            onPressed: () =>
+                ref.read(updateControllerProvider.notifier).check(),
+          ),
+        ];
+      }
+
+      final canInstall = state.downloadedPath != null;
+      return [
+        PrimaryButton(
+          key: canInstall
+              ? const Key('update_install')
+              : const Key('update_download'),
+          label: canInstall
+              ? 'Open installer'
+              : (hasApk ? 'Try download again' : 'Open release page'),
+          icon: canInstall
+              ? Icons.install_mobile_rounded
+              : (hasApk ? Icons.refresh_rounded : Icons.open_in_new_rounded),
+          onPressed: canInstall
+              ? () => ref
+                    .read(updateControllerProvider.notifier)
+                    .installDownloaded()
+              : () => _download(context, ref),
+        ),
+        if (!dense) ...[
+          const SizedBox(height: Space.xs),
+          SecondaryButton(
+            key: const Key('update_release_page'),
+            label: 'Release notes',
+            icon: Icons.open_in_new_rounded,
+            onPressed: () => _releaseNotes(context, ref),
+          ),
+        ],
+      ];
+    }
+
+    return [
+      SecondaryButton(
+        key: const Key('update_check'),
+        label: checking ? 'Checking…' : 'Check for updates',
+        icon: checking ? null : Icons.refresh_rounded,
+        onPressed: checking
+            ? null
+            : () => ref.read(updateControllerProvider.notifier).check(),
+      ),
+    ];
+  }
+
+  void _download(BuildContext context, WidgetRef ref) {
+    final release = ref.read(updateControllerProvider).release;
+    if (release == null) return;
+    if (release.apkUrl == null) {
+      _open(context, ref, Uri.parse(release.releaseUrl));
+      return;
+    }
+    ref.read(updateControllerProvider.notifier).download();
+  }
+
+  void _releaseNotes(BuildContext context, WidgetRef ref) {
+    final release = ref.read(updateControllerProvider).release;
+    if (release == null) return;
+    _open(context, ref, Uri.parse(release.releaseUrl));
   }
 
   Future<void> _open(BuildContext context, WidgetRef ref, Uri uri) async {
@@ -148,5 +287,21 @@ class UpdateCard extends ConsumerWidget {
         ),
       );
     }
+  }
+
+  String _progressLabel(UpdateState state) {
+    final total = state.total;
+    if (total == null || total <= 0) {
+      return '${_size(state.received)} downloaded';
+    }
+    final percent = (state.received / total * 100).clamp(0, 100).round();
+    return '$percent% · ${_size(state.received)} of ${_size(total)}';
+  }
+
+  String _size(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    final kilobytes = bytes / 1024;
+    if (kilobytes < 1024) return '${kilobytes.round()} KB';
+    return '${(kilobytes / 1024).toStringAsFixed(1)} MB';
   }
 }

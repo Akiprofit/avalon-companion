@@ -1,15 +1,21 @@
 package com.avalon.companion
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.media.MediaPlayer
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.view.WindowManager
+import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -94,6 +100,8 @@ class MainActivity : FlutterActivity() {
                     setAmbient(call.arguments == true)
                     result.success(true)
                 }
+                "connectionKind" -> result.success(connectionKind())
+                "installApk" -> installApk(call.argument<String>("path"), result)
                 else -> result.notImplemented()
             }
         }
@@ -316,6 +324,90 @@ class MainActivity : FlutterActivity() {
                 }
             } catch (_: Exception) {
                 ambient = null
+            }
+        }
+    }
+
+    /**
+     * The active connection, as one of `wifi`, `mobile`, `none` or `other`.
+     *
+     * The update flow only starts its automatic check on `wifi`, so a match on
+     * a phone's hotspot is never mistaken for a connection to GitHub.
+     */
+    @Suppress("DEPRECATION")
+    private fun connectionKind(): String {
+        val manager =
+            getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return "none"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val network = manager.activeNetwork ?: return "none"
+            val capabilities = manager.getNetworkCapabilities(network) ?: return "none"
+            return when {
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "other"
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "other"
+                else -> "other"
+            }
+        }
+        val info = manager.activeNetworkInfo ?: return "none"
+        if (!info.isConnected) return "none"
+        return when (info.type) {
+            ConnectivityManager.TYPE_WIFI -> "wifi"
+            ConnectivityManager.TYPE_MOBILE -> "mobile"
+            else -> "other"
+        }
+    }
+
+    /**
+     * Hands a downloaded APK to Android's package installer.
+     *
+     * The file lives in the app cache, so it is exposed through the app's own
+     * FileProvider and read-only for the installer. On Android 8 and newer the
+     * first attempt opens the "install unknown apps" page for this package; the
+     * card then offers "Open installer" again. Returns `started`,
+     * `needsPermission` or `failed`.
+     */
+    private fun installApk(path: String?, result: MethodChannel.Result) {
+        if (path.isNullOrBlank()) {
+            result.success("failed")
+            return
+        }
+        val file = File(path)
+        if (!file.exists() || file.length() == 0L) {
+            result.success("failed")
+            return
+        }
+        runOnUiThread {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                    !packageManager.canRequestPackageInstalls()
+                ) {
+                    val settings =
+                        Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName"),
+                        )
+                    startActivity(settings)
+                    result.success("needsPermission")
+                    return@runOnUiThread
+                }
+                val uri =
+                    FileProvider.getUriForFile(
+                        this,
+                        "$packageName.fileprovider",
+                        file,
+                    )
+                val intent =
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                startActivity(intent)
+                result.success("started")
+            } catch (_: Exception) {
+                result.success("failed")
             }
         }
     }

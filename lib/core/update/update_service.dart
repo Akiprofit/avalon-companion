@@ -31,7 +31,16 @@ class AppRelease {
   Uri get downloadUri => Uri.parse(apkUrl ?? releaseUrl);
 }
 
-enum UpdateStatus { idle, checking, upToDate, available, failed }
+enum UpdateStatus {
+  idle,
+  checking,
+  upToDate,
+  available,
+  downloading,
+  installing,
+  ready,
+  failed,
+}
 
 /// The answer to one update check.
 class UpdateResult {
@@ -53,9 +62,10 @@ class UpdateResult {
 
 /// Reads the latest release from the project's GitHub repository.
 ///
-/// This is the app's only outbound request. It is never called on a timer or at
-/// launch: the UI calls [check] when the MC taps the update action, and nothing
-/// about the device is sent beyond the HTTP request itself.
+/// This is the app's only outbound request. The shell calls [check] once when
+/// the app opens on Wi-Fi, and the card calls it again when the MC taps the
+/// update action. Nothing about the device is sent beyond the HTTP request
+/// itself; narrating, solo play and Table Mode never call it.
 class UpdateService {
   UpdateService({http.Client? client, this.repository = AppInfo.repository})
     : _client = client ?? http.Client();
