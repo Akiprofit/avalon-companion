@@ -64,6 +64,11 @@ void main() {
     expect(find.byKey(const Key('home_history')), findsNothing);
     expect(find.byKey(const Key('home_settings')), findsNothing);
     expect(find.byKey(const Key('home_how_to_play')), findsOneWidget);
+    expect(
+      find.byKey(const Key('update_card')),
+      findsOneWidget,
+      reason: 'Home offers the manual update check without polling',
+    );
   });
 
   testWidgets('the loose table is a two-column grid inside one card', (

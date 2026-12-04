@@ -119,6 +119,22 @@ void main() {
     );
   });
 
+  testWidgets('settings offers the update check at the foot', (tester) async {
+    await pumpApp(tester);
+    routerOf(tester).goNamed(RouteNames.settings);
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('update_card')),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.byKey(const Key('update_card')), findsOneWidget);
+    expect(find.text('Latest release'), findsOneWidget);
+    expect(find.text('Check for updates'), findsOneWidget);
+  });
+
   testWidgets('a custom delay is shown and can be saved again', (tester) async {
     final container = await pumpApp(
       tester,

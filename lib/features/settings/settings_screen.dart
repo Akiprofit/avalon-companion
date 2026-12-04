@@ -22,6 +22,7 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/settings_tile.dart';
 import '../../core/widgets/timed_snack_bar.dart';
+import '../../core/widgets/update_card.dart';
 import '../../game_engine/rules/avalon_tables.dart';
 import '../../narration_engine/models/narration_instruction.dart';
 import '../../narration_engine/services/tts_provider.dart';
@@ -464,6 +465,9 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const GoldDivider(),
+          const SectionHeader(title: 'App update'),
+          const UpdateCard(),
           const GoldDivider(),
           const SectionHeader(title: 'About'),
           MedievalCard(

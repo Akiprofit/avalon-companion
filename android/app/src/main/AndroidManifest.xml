@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Table Mode hosts one room on the local network. INTERNET is what opens
-         the socket; nothing here reaches the internet, and solo mode never
-         opens a socket at all. Local network access is granted implicitly for
+         the socket. The only outbound request is the update check the MC starts
+         from Home or Settings; solo mode and Table mode never reach the
+         internet on their own. Local network access is granted implicitly for
          apps targeting SDK 36; ACCESS_LOCAL_NETWORK is only needed from SDK 37
          (see docs/table-mode-plan.md §1). -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -57,6 +58,12 @@
              on-device text-to-speech service. -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
+        <!-- Android 11+ package visibility: the update card opens the release
+             page or APK in the phone's browser. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
         </intent>
     </queries>
 </manifest>

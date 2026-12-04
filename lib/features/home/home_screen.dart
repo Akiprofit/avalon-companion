@@ -17,6 +17,7 @@ import '../../core/widgets/medieval_card.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/secondary_button.dart';
 import '../../core/widgets/section_header.dart';
+import '../../core/widgets/update_card.dart';
 import '../../game_engine/controllers/game_session_controller.dart';
 import '../../game_engine/models/game_state.dart';
 import '../../game_engine/models/phase.dart';
@@ -156,6 +157,8 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: Space.sm),
             _TableModeSection(role: ref.watch(settingsProvider).tableRole),
+            const SizedBox(height: Space.md),
+            const UpdateCard(dense: true),
             const SizedBox(height: Space.xxl),
             Text(
               AppInfo.disclaimer,
