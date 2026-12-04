@@ -353,7 +353,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: Space.lg),
-          const SectionHeader(title: 'Table Mode'),
+          const SectionHeader(title: 'Table mode'),
           MedievalCard(
             key: const Key('settings_table_role'),
             child: Column(
@@ -362,7 +362,7 @@ class SettingsScreen extends ConsumerWidget {
                 Text('What is this device?', style: AppText.bodyStrong),
                 const SizedBox(height: Space.xxs),
                 Text(
-                  'Table Mode lets the table play together: one device becomes '
+                  'Table mode lets the table play together: one device becomes '
                   'the board, the rest join it. This choice only decides which '
                   'button Home shows.',
                   style: AppText.caption,
@@ -388,10 +388,10 @@ class SettingsScreen extends ConsumerWidget {
                       'Home shows both table buttons. Nothing changes until you '
                           'tap one, and no network is opened.',
                     TableRole.board =>
-                      'Home shows Tablet Mode only. This device hosts the room '
+                      'Home shows Tablet mode only. This device hosts the room '
                           'and shows the board; it never takes a seat.',
                     TableRole.player =>
-                      'Home shows Join a Game only. This phone takes one seat '
+                      'Home shows Join a game only. This phone takes one seat '
                           'and never hosts.',
                   },
                   key: const Key('settings_table_role_description'),

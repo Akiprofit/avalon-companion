@@ -195,6 +195,27 @@ void main() {
     );
   });
 
+  testWidgets('a table deadlocked by rejections says so, not quests', (
+    tester,
+  ) async {
+    await pumpBoard(
+      tester,
+      match(
+        phase: TablePhase.finished,
+        verdict: TableVerdict.evil,
+        rejections: 5,
+        merlinIdentified: false,
+      ),
+    );
+
+    expect(
+      find.text('Five rejected teams in a row. Evil wins.'),
+      findsOneWidget,
+      reason: 'a deadlock is not three failed quests',
+    );
+    expect(find.textContaining('Three quests failed'), findsNothing);
+  });
+
   testWidgets('the five quests fit a two-column board at the breakpoint', (
     tester,
   ) async {

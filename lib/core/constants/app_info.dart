@@ -6,7 +6,7 @@ abstract final class AppInfo {
       'Unofficial fan-made companion for The Resistance: Avalon. '
       'Not affiliated with or endorsed by the game\'s publisher.';
   static const privacy =
-      'Avalon Companion works offline. Table Mode is the one exception: it talks '
+      'Avalon Companion works offline. Table mode is the one exception: it talks '
       'to the other devices at your table over your own Wi-Fi and nothing else, '
       'and it carries names, seats and connection state only. The app stores no '
       'player-to-character information, because it never receives any: the '

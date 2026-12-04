@@ -334,7 +334,7 @@ class _ClosedView extends StatelessWidget {
           'The code no longer works. Open a new room when the table is ready.',
       action: PrimaryButton(
         key: const Key('table_host_home'),
-        label: 'Back to Home',
+        label: 'Back to home',
         onPressed: onHome,
       ),
     );

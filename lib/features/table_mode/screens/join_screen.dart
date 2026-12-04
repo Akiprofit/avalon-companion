@@ -349,7 +349,7 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
         const SizedBox(height: Space.sm),
         SecondaryButton(
           key: const Key('join_back'),
-          label: 'Back to Home',
+          label: 'Back to home',
           onPressed: _leaveScreen,
         ),
       ],

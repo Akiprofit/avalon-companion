@@ -256,7 +256,7 @@ void main() {
     // The app used to say it "works entirely offline". Table Mode makes that a
     // lie the moment a player reads it next to a "Join a Game" button, and the
     // honest sentence is the one that says what leaves the device: nothing.
-    expect(AppInfo.privacy.contains('Table Mode'), isTrue);
+    expect(AppInfo.privacy.contains('Table mode'), isTrue);
     expect(AppInfo.privacy.contains('entirely offline'), isFalse);
     expect(AppInfo.privacy.contains('Wi-Fi'), isTrue);
   });

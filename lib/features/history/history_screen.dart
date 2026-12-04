@@ -133,7 +133,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     'outcome and quest record. Nothing is stored until a match '
                     'starts.',
                 action: PrimaryButton(
-                  label: 'New Game',
+                  label: 'New game',
                   onPressed: () => context.goNamed(RouteNames.setup),
                 ),
               );

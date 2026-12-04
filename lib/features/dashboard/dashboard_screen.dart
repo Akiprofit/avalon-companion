@@ -47,7 +47,7 @@ class DashboardScreen extends ConsumerWidget {
               'screen.',
           icon: Icons.castle_outlined,
           action: PrimaryButton(
-            label: 'Back to Home',
+            label: 'Back to home',
             icon: Icons.home_outlined,
             onPressed: () => context.goNamed(RouteNames.home),
           ),
@@ -149,21 +149,21 @@ class DashboardScreen extends ConsumerWidget {
             else if (game.phase == Phase.assassination)
               PrimaryButton(
                 key: const Key('dashboard_open_assassination'),
-                label: 'Begin the Accusation',
+                label: 'Begin the accusation',
                 icon: Icons.gavel_rounded,
                 onPressed: () => context.goNamed(RouteNames.assassination),
               )
             else if (game.phase.isVictory)
               PrimaryButton(
                 key: const Key('dashboard_open_results'),
-                label: 'See the Result',
+                label: 'See the result',
                 icon: Icons.emoji_events_outlined,
                 onPressed: () => context.goNamed(RouteNames.results),
               )
             else
               PrimaryButton(
                 key: const Key('dashboard_open_narration'),
-                label: 'Open Night Narration',
+                label: 'Open night narration',
                 icon: Icons.nightlight_round,
                 onPressed: canOpenNarration && narrationAvailable
                     ? () => context.goNamed(RouteNames.narration)

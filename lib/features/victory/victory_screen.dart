@@ -104,7 +104,7 @@ class VictoryScreen extends ConsumerWidget {
               const SizedBox(height: Space.lg),
               PrimaryButton(
                 key: const Key('victory_none_home'),
-                label: 'Return Home',
+                label: 'Return home',
                 icon: Icons.home_outlined,
                 onPressed: () => context.goNamed(RouteNames.home),
               ),
@@ -141,14 +141,14 @@ class VictoryScreen extends ConsumerWidget {
           children: [
             PrimaryButton(
               key: const Key('victory_play_again'),
-              label: 'Play Again',
+              label: 'Play again',
               icon: Icons.replay_rounded,
               onPressed: () => _playAgain(context, ref),
             ),
             const SizedBox(height: Space.xs),
             SecondaryButton(
               key: const Key('victory_home'),
-              label: 'Main Menu',
+              label: 'Main menu',
               icon: Icons.home_outlined,
               onPressed: () => _goHome(context),
             ),

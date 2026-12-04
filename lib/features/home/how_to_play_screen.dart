@@ -66,7 +66,7 @@ class HowToPlayScreen extends StatelessWidget {
           number: 1,
         ),
         _ManualEntry(
-          'Open New Game and enter the players in that seating order.',
+          'Open New game and enter the players in that seating order.',
           number: 2,
         ),
         _ManualEntry(
@@ -350,7 +350,7 @@ class HowToPlayScreen extends StatelessWidget {
         ),
         _ManualEntry(
           'Pause the match from the dashboard. If the phone locks or the app '
-          'closes, the match is saved and offered as Continue Game at home.',
+          'closes, the match is saved and offered as Continue game at home.',
         ),
         _ManualEntry(
           'Abort ends the match and keeps it in History as abandoned. History '

@@ -30,6 +30,9 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final game = ref.watch(gameSessionProvider);
+    // A phone held sideways has little height to spare. The brand block stays,
+    // but it steps down so the one action the MC came for is above the fold.
+    final compact = MediaQuery.sizeOf(context).height < 560;
 
     return AvalonScreen(
       padded: false,
@@ -51,29 +54,34 @@ class HomeScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: Space.md),
-            const AvalonSeal(),
-            const SizedBox(height: Space.md),
+            SizedBox(height: compact ? Space.xs : Space.md),
+            AvalonSeal(size: compact ? 92 : 168),
+            SizedBox(height: compact ? Space.xs : Space.md),
             Text(
               'AVALON',
-              style: AppText.display.copyWith(fontSize: 36, letterSpacing: 5),
+              style: AppText.display.copyWith(
+                fontSize: compact ? 28 : 36,
+                letterSpacing: compact ? 4 : 5,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: Space.xxs),
             Text(
               'COMPANION',
               style: AppText.sectionTitle.copyWith(
-                letterSpacing: 3.5,
+                letterSpacing: compact ? 2.5 : 3.5,
                 color: AppColors.mutedGold,
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: Space.sm),
-            Text(
-              'The Game Master\'s companion for the physical game',
-              style: AppText.caption.copyWith(color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
-            ),
+            if (!compact) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                'The Game Master\'s companion for the physical game',
+                style: AppText.caption.copyWith(color: AppColors.textSecondary),
+                textAlign: TextAlign.center,
+              ),
+            ],
             const SizedBox(height: Space.sm),
             const GoldDivider(),
             if (game != null && !game.isFinished) ...[
@@ -86,7 +94,7 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: Space.sm),
               SecondaryButton(
                 key: const Key('home_new_game'),
-                label: 'New Game',
+                label: 'New game',
                 icon: Icons.add_circle_outline,
                 onPressed: () {
                   ref.read(setupProvider.notifier).reset();
@@ -96,7 +104,7 @@ class HomeScreen extends ConsumerWidget {
             ] else ...[
               PrimaryButton(
                 key: const Key('home_new_game'),
-                label: 'New Game',
+                label: 'New game',
                 icon: Icons.add_circle_outline,
                 onPressed: () {
                   ref.read(setupProvider.notifier).reset();
@@ -107,8 +115,8 @@ class HomeScreen extends ConsumerWidget {
               SecondaryButton(
                 key: const Key('home_continue_game'),
                 label: game != null && game.isFinished
-                    ? 'Review the Last Match'
-                    : 'Continue Game',
+                    ? 'Review the last match'
+                    : 'Continue game',
                 icon: game != null && game.isFinished
                     ? Icons.emoji_events_outlined
                     : Icons.play_arrow_rounded,
@@ -142,7 +150,7 @@ class HomeScreen extends ConsumerWidget {
             _HomeAction(
               key: const Key('home_how_to_play'),
               icon: Icons.menu_book_outlined,
-              title: 'How to Play',
+              title: 'How to play',
               subtitle: 'Roles, quests, voting and victory',
               onTap: () => context.pushNamed(RouteNames.howToPlay),
             ),
@@ -213,7 +221,7 @@ class _ContinueCard extends StatelessWidget {
           const SizedBox(height: Space.sm),
           PrimaryButton(
             key: const Key('home_continue_game'),
-            label: 'Continue Game',
+            label: 'Continue game',
             icon: Icons.play_arrow_rounded,
             onPressed: onTap,
           ),
@@ -295,7 +303,7 @@ class _TableModeSection extends StatelessWidget {
           _HomeAction(
             key: const Key('home_table_host'),
             icon: Icons.tablet_android_outlined,
-            title: 'Tablet Mode',
+            title: 'Tablet mode',
             subtitle: 'This device becomes the board',
             onTap: () => context.goNamed(RouteNames.tableHost),
           ),
@@ -304,7 +312,7 @@ class _TableModeSection extends StatelessWidget {
           _HomeAction(
             key: const Key('home_join'),
             icon: Icons.qr_code_scanner,
-            title: 'Join a Game',
+            title: 'Join a game',
             subtitle: 'Scan the board and take a seat',
             onTap: () => context.goNamed(RouteNames.join),
           ),

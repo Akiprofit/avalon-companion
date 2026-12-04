@@ -358,7 +358,7 @@ class _MatchResult extends StatelessWidget {
         const SizedBox(height: Space.md),
         PrimaryButton(
           key: const Key('table_result_home'),
-          label: 'Back to Home',
+          label: 'Back to home',
           icon: Icons.home_outlined,
           onPressed: onHome,
         ),
@@ -373,9 +373,13 @@ class _MatchResult extends StatelessWidget {
           ? 'The Assassin named the wrong player. Good wins.'
           : 'Three quests were won. Good wins.';
     }
-    return game.merlinIdentified == true
-        ? 'The Assassin named Merlin. Evil wins.'
-        : 'Three quests failed before Good could win. Evil wins.';
+    if (game.merlinIdentified == true) {
+      return 'The Assassin named Merlin. Evil wins.';
+    }
+    if (game.rejectionCount >= 5) {
+      return 'Five rejected teams in a row. Evil wins.';
+    }
+    return 'Three quests failed before Good could win. Evil wins.';
   }
 }
 

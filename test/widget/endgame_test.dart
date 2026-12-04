@@ -257,7 +257,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(gameSessionProvider)?.phase, Phase.goodVictory);
-    expect(find.text('Review the Last Match'), findsOneWidget);
+    expect(find.text('Review the last match'), findsOneWidget);
     expect(find.text('Last match ended in a Good victory.'), findsOneWidget);
 
     // Reviewing it opens the dashboard in its finished state.

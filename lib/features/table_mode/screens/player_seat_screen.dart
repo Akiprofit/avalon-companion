@@ -64,7 +64,7 @@ class PlayerSeatScreen extends ConsumerWidget {
           message: 'Your seat is gone. Join again when a board is open.',
           action: PrimaryButton(
             key: const Key('seat_home'),
-            label: 'Back to Home',
+            label: 'Back to home',
             onPressed: () => context.goNamed(RouteNames.home),
           ),
         ),

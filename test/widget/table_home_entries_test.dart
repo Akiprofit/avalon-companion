@@ -99,7 +99,7 @@ void main() {
 
     expect(container.read(settingsProvider).tableRole, TableRole.board);
     expect(
-      find.textContaining('Home shows Tablet Mode only'),
+      find.textContaining('Home shows Tablet mode only'),
       findsOneWidget,
       reason: 'the choice explains itself where it is made',
     );
