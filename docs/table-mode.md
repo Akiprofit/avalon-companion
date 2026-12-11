@@ -1,7 +1,14 @@
 # Table Mode — design proposal
 
-**Status:** proposed, not approved, not scheduled. Nothing in this document is
-built. It exists so the decisions can be argued with before any code is written.
+> **Decision update (2026-12-04): the board is back in the companion.** 1.13.0
+> folded the board into Avalon Companion itself — one APK, with the device role
+> chosen in Settings. The room, code, protocol, seat projection and phase
+> material below still describes what shipped; the 2026-11-26 note that made the
+> board a separate app is historical.
+
+**Status:** built. The room, the sealed deal, the phone loop and the board all
+shipped in 1.13.0. The material below is the original proposal, kept so the
+decisions can be read against what shipped.
 
 **One line:** the Android device on the table becomes the board, everyone else
 joins it from the same app on their own Android phone, and characters are dealt

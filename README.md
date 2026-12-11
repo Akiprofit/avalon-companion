@@ -12,22 +12,47 @@
   <a href="https://github.com/Akiprofit/avalon-companion/releases/latest">
     <img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-C5A15B?style=for-the-badge&logo=android&logoColor=0B0E14" />
   </a>
-  <img alt="Version 1.10.1" src="https://img.shields.io/badge/version-1.10.1-0B0E14?style=for-the-badge" />
+  <img alt="Version 1.13.0" src="https://img.shields.io/badge/version-1.13.0-0B0E14?style=for-the-badge" />
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-3D9B72?style=for-the-badge" />
 </p>
 
-**Avalon Companion** is an offline Android app that acts as the Game Master for
-physical games of **The Resistance: Avalon**. One person — the MC — holds the
-phone; everyone else plays with the physical cards. The app narrates the night
+**Avalon Companion** is an Android app that acts as the Game Master for
+physical games of **The Resistance: Avalon**. One person — the MC — runs the
+match; everyone else plays with the physical cards. The app narrates the night
 in **English and Filipino**, tracks the public state of the match, and does the
-arithmetic.
+arithmetic. A second mode, **Table Mode**, puts one device on the table as the
+board while every other player joins from the same app on their own phone.
 
-It never asks who holds which character, so it cannot leak one. There is no
-player-to-role mapping anywhere in the app or its storage — not on screen, not
-in the database, not in a saved match.
+Outside Table Mode it never asks who holds which character, so it cannot leak
+one: there is no player-to-role column in the database and no character in a
+saved match. Table Mode deals the cards to the phones, and the seat→character
+map lives in memory for that one match — never in a log, a history row, or a
+frame the board displays.
 
-No account. No ads. No network calls. Matches, history and settings stay in one
-SQLite file on the device.
+No account. No ads. No analytics. Matches, history and settings stay in one
+SQLite file on the device. The only outbound request is a check for a newer
+release — once when the app opens on Wi-Fi, or when the MC taps the card.
+
+---
+
+## Preview
+
+<p align="center">
+  <img src="docs/previews/phone-home.png" width="220" alt="Home screen with a live match on a phone" />
+  <img src="docs/previews/phone-setup.png" width="220" alt="Game setup on a phone" />
+  <img src="docs/previews/phone-round-table.png" width="220" alt="The Round Table at the start of a match on a phone" />
+</p>
+
+<p align="center"><em>The MC's phone: home with a live match, setup, and the Round Table.</em></p>
+
+<p align="center">
+  <img src="docs/previews/tablet-board.png" width="860" alt="Table Mode on a tablet, showing a room code and QR code" />
+</p>
+
+<p align="center"><em>Table Mode: the tablet opens the room; each phone takes a seat.</em></p>
+
+<p align="center"><sub>Captured from the 1.13.0 build on Android emulators — a phone and a
+tablet AVD. No physical device was used for these screenshots.</sub></p>
 
 ---
 
@@ -38,6 +63,7 @@ The latest signed Android APK is on the
 
 - Android **7.0 and newer**
 - Works offline: narrating and solo play need no network at all
+- **Table Mode** needs every phone on the same Wi-Fi network; nothing leaves it
 - Release build signed for installation outside the Play Store
 - One APK for arm64, arm and x86_64
 
@@ -152,6 +178,42 @@ The latest signed Android APK is on the
 - **Use the last table** on setup restores the player count and every name from
   the most recent match, still editable — names only, no roles
 
+### At the table
+
+- **One device is the board, every other phone is a seat.** Settings → Table
+  mode → **What is this device?** marks a tablet as the board or a phone as a
+  player. The board opens a room with a **six-character code** and a QR code; a
+  phone joins by scanning it or typing the code, over the Wi-Fi already in the
+  room. The board re-reads its own address every ten seconds while the room is
+  open, so the code and the QR follow a network change, and it never advertises
+  a cellular interface
+- **The cards are dealt to the phones, not named on the board.** The MC picks
+  the roster in the same composition editor the solo game uses, the app deals
+  one character to each phone, and the board says only **Cards out** and how
+  many have seen their card. The card starts face down: hold it for three
+  seconds to reveal it, and it turns itself face down again
+- **The whole loop runs on the phones.** Each seat confirms its card, takes a
+  turn as King, proposes a team, votes in secret on the pack's own vote card and
+  plays a mission card — Success for Good, Fail for Evil. The Assassin makes the
+  final pick. Every transition is validated on the board and every phone follows
+  it without a refresh; a phone that drops out gets its seat and its card back
+- **The board is a quest board.** Five emblems on one gold path, the live quest
+  in the heavier gold frame, the five-rejection rail forged into the foot, the
+  team that went on every resolved quest, a crown announcement whenever the King
+  moves, and **TEAM APPROVED** or **TEAM REJECTED** when the last vote lands
+- **The narrator lives under the board.** The whole night — play, pause,
+  previous, next, replay, finish, language, speed and delay — expands from a
+  dock along the bottom without covering a quest, and it is the same controller
+  as the solo night screen
+- **The Lady of the Lake is optional**, off by default and switched on in the
+  roster picker: after quests II, III and IV her holder examines one player,
+  then the token passes to that player. The holder and the three uses are
+  public; the loyalty is not, and only the examiner's phone sees it
+- **The deal leaves no trace.** The seat→character map lives in the host's
+  memory for one match, never on disk, in a log, a history row or a public
+  frame. A privacy test proves `role_deal.dart` is the only file in `lib/` that
+  can hold it
+
 ### The manual
 
 - **How to Play is the actual game**, not a help page for the app: seating and
@@ -162,11 +224,19 @@ The latest signed Android APK is on the
 - **It says who does what.** The table plays the cards; the MC follows the same
   page to know which app action comes next, from **Begin the match** to
   **See the Result**
-- The manual never maps a role to a seat, and it says plainly why: the app is
-  never told which card a player holds
+- The manual never maps a role to a seat, and it says plainly why: solo play
+  never tells the app which card a player holds, and Table Mode's deal is never
+  printed anywhere the table can read it
 
 ### Settings and table tools
 
+- **What is this device?** — solo companion, **the board**, or **a player
+  phone**. The choice only decides which Table Mode entry Home offers, so a
+  device that never plays at the table behaves exactly as it always did
+- **Latest release** — Home and Settings check GitHub once when the app opens
+  on Wi-Fi, and the card's button checks again on any connection. A newer
+  release downloads into the app on Wi-Fi, shows its progress, and hands the
+  APK to Android's installer; mobile data never carries it
 - **MC PIN** locks Settings and Abort behind a salted digest — a lock on the
   table, not encryption — while the match stays playable without it
 - **Language:** English or Filipino, switchable at any time; changing it never
@@ -186,9 +256,11 @@ The latest signed Android APK is on the
 
 ### Designed for Android
 
-- **Tablet support:** the same layout everywhere, centred in a 600 dp reading
-  column on a wide screen — no stretched cards, no second layout to learn, and
-  the glass beside the column scrolls the page like the list does
+- **Tablet support:** outside Table Mode, the same layout everywhere, centred in
+  a 600 dp reading column on a wide screen — no stretched cards, no second
+  layout to learn, and the glass beside the column scrolls the page like the
+  list does. Table Mode is the exception: the board takes the whole glass, with
+  the round beside the quests on a wide screen and under them on a narrow one
 - Survives a **200% text scale**; honours Android's **reduced-motion** setting
 - Every control is at least **48 dp** tall
 - Safe areas, keyboard-aware setup form, and the system Back button are handled
@@ -196,10 +268,14 @@ The latest signed Android APK is on the
 
 ### Private by default
 
-- No player-to-character mapping, ever
+- In solo play there is **no player-to-character mapping, ever**. Table Mode
+  deals a card to each phone, but only the host holds the map, in memory, for
+  that one match — it is never stored
 - Assassination records an outcome, not a person
-- No account, no analytics, no ads, no cloud sync, no server calls
-- All data stays on the device, in a single SQLite file
+- No account, no analytics, no ads, no cloud sync, no server. The one outbound
+  request is the release check against GitHub
+- Table Mode talks only to the devices at your table, over your own Wi-Fi
+- Everything the app keeps stays on the device, in a single SQLite file
 - Saved matches store the roster, the public state and the outcome — including
   the seats that went on each resolved quest, which the whole table already saw.
   There is no character, role or allegiance column on a player, so the history
@@ -211,14 +287,18 @@ The latest signed Android APK is on the
 
 - **Flutter** stable (developed against Flutter 3.50 / Dart 3.14)
 - **Riverpod** for state
-- **Drift + SQLite** for matches, history and settings (schema v7)
+- **Drift + SQLite** for matches, history and settings (schema v9)
 - **go_router** for navigation
 - **Kotlin MethodChannel + `MediaPlayer`** for the recorded narrator
   (`com.avalon.companion/clips`); **flutter_tts** as the fallback voice
 - **Kotlin MethodChannel + `archive`** for importing a voice
   (`com.avalon.companion/voices`): the system file picker hands over a zip,
   which is unpacked on the device — nothing is uploaded
-- No network access needed at runtime
+- **WebSocket over the room's own Wi-Fi** for Table Mode — a `dart:io` host
+  server and UDP discovery, with in-app QR scanning — plus a Kotlin bridge that
+  hands a downloaded update to Android's installer
+- Narrating and solo play need no network at all; Table Mode uses only the
+  table's Wi-Fi, and the release check is the app's one outbound request
 
 Rules live in `lib/game_engine/` as pure Dart. No Flutter import is allowed
 there, which is what makes the rule tests fast and the rules independently
@@ -276,13 +356,14 @@ The signed APK is written to:
 build/app/outputs/flutter-apk/app-release.apk
 ```
 
-About 63 MB — the Flutter engine for arm64, arm and x86_64, stripped, plus the
-28 narrator recordings. The build strips the engine libraries with the NDK
-pinned in `android/app/build.gradle.kts` (`ndkVersion`); without that NDK the
-strip step fails the build. On a machine that has no NDK, set
-`AVALON_KEEP_SYMBOLS=1` to skip stripping instead — the APK grows to about
-500 MB and is only for local testing. Stop the Gradle daemon after changing the
-variable (`android\gradlew.bat --stop`), or it keeps the old environment.
+About 92 MB — the Flutter engine for arm64, arm and x86_64, stripped, plus the
+42 narrator recordings and the print pack's card art. The build strips the
+engine libraries with the NDK pinned in `android/app/build.gradle.kts`
+(`ndkVersion`); without that NDK the strip step fails the build. On a machine
+that has no NDK, set `AVALON_KEEP_SYMBOLS=1` to skip stripping instead — the
+APK grows to about 500 MB and is only for local testing. Stop the Gradle daemon
+after changing the variable (`android\gradlew.bat --stop`), or it keeps the old
+environment.
 
 ### Release build
 
@@ -323,7 +404,8 @@ lib/
   app/                 bootstrap, MaterialApp, router, splash
   core/                theme tokens, constants, shared components, app settings model
   database/            Drift schema, repositories, storage providers
-  features/            home, setup, preparation, narration, dashboard, history, settings
+  features/            home, setup, preparation, narration, dashboard, history,
+                       settings, table mode
   game_engine/         models, rule tables, session controller
   narration_engine/    script data, narration controller, recorded clips, TTS fallback
 assets/
@@ -331,6 +413,7 @@ assets/
                        one MP3 per night line (see its README)
   audio/voices/        extra bundled voices, one folder per voice (see its README)
   images/              the seven public-domain environment plates
+  images/cards/        the print pack's card art, re-encoded to WebP
 test/
   database/            the real schema, against in-memory SQLite
   unit/                rule tables, engine, privacy guards, narration, persistence, settings
@@ -339,11 +422,26 @@ test/
 integration_test/      on-device run of the real app against the real database
 tool/                  make_icons.ps1, which regenerates every launcher and splash PNG
 docs/icon.png          the app icon used by this README
+docs/previews/         the screenshots used by this README
 ```
 
 ---
 
 ## Status
+
+**v1.13.0** — One app, a quest board, and the full table. Virtual Avalon is archived: the board
+lives in this APK again, and Settings → Table mode decides whether a device is the board or a
+player phone. A tablet starts the match, deals a card to each phone, and drives the night; the
+phones reveal, propose, vote, play a mission card and make the Assassin's pick, with every
+transition validated on the board. The match screen is one carved quest board, a new King is
+announced as a table event, the vote verdict is called out, and the narrator rides in a dock
+beneath the board. The Lady of the Lake is an optional token. A private card is held for three
+seconds to reveal it, vote and mission cards are the print pack's own art, and Home and Settings
+can offer and fetch the next release inside the app.
+
+**v1.11.0** — At the table. Table Mode Phase 1: one device opens a room with a six-character code
+and a QR code, and every phone joins, takes a seat and reconnects to it. The board lists who is
+seated; in that phase the characters stayed on the physical cards.
 
 **v1.10.1** — Signed, dated. The About panel now credits the person who built the app, and the
 version line is the version alone: the "Phase 12" suffix it carried since 1.0.0 is gone, because it
@@ -462,13 +560,116 @@ wheel and King selection, the discussion timer, team proposal and vote, quest
 resolution and the 4th-quest two-fail rule, assassination outcome, results,
 history, resume, settings and the MC PIN.
 
-Every phase is verified by `flutter analyze`, **325 unit and widget tests**, and
-three on-device integration tests on a Galaxy A36 (Android 17) through signed
-1.0.0, 1.1.0 and 1.2.0 builds; 1.3.0, 1.3.1 and 1.4.0 were installed and driven
-by hand on the same phone. Tablet sizes are covered by widget tests only.
+Every release is verified by `flutter analyze` and the full test suite — **688
+tests** as of 1.13.0. Device passes, where one was run, are recorded beside each
+release in [`CHANGELOG.md`](CHANGELOG.md); 1.13.0 records that its update flow was
+not walked on a device. The screenshots above were taken on Android emulators,
+not a physical phone or tablet. Tablet sizes are covered by widget tests.
 See [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md) for the phase table,
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) for the visual system and
 [`CHANGELOG.md`](CHANGELOG.md) for what has shipped.
+
+---
+
+## FAQ
+
+<details>
+<summary><strong>Do I still need the physical game?</strong></summary>
+
+In solo mode, yes: the game's cards and tokens stay on the table, because the
+app is the Game Master and never replaces a card. Table Mode is the exception —
+it deals a character to each phone and puts the vote and mission cards on the
+glass, so that mode needs only the phones. Either way this is a companion, not a
+copy of the game.
+
+</details>
+
+<details>
+<summary><strong>Does it need an internet connection?</strong></summary>
+
+No — not to play. Solo play never opens a socket. Table Mode uses the Wi-Fi
+already in the room and sends nothing beyond the seats, names and connection
+state on that network. When the phone is on Wi-Fi the app asks GitHub once
+whether a newer release exists; that request says nothing about you or your
+matches, no APK downloads unless you tap it, and mobile data never carries the
+download.
+
+</details>
+
+<details>
+<summary><strong>Does the app know who Merlin is?</strong></summary>
+
+In solo mode, no — it never asks for a character, there is no role column in the
+database, and history stores seats and outcomes only. Table Mode has to know in
+order to deal: the host holds the seat→character map in memory for one match,
+and it is never written to disk, a log, a history row or a frame the board
+shows. The board displays only **Cards out** and how many players have seen
+their card.
+
+</details>
+
+<details>
+<summary><strong>How many players does it support?</strong></summary>
+
+Five to ten, the official sizes. Settings → Game → **Big table (11–14 players)**
+unlocks the house sizes; it is off by default, and both setup and the manual say
+that those rosters and quest teams are not from the rulebook, and that one box
+may not hold enough cards.
+
+</details>
+
+<details>
+<summary><strong>Which Android versions are supported?</strong></summary>
+
+Android 7.0 (API 24) and newer. There is no iOS build; the app is Android only.
+
+</details>
+
+<details>
+<summary><strong>Can players join a Table Mode room from an iPhone?</strong></summary>
+
+No. Every seat is the same Android app, so a player on another platform cannot
+take a seat. Play solo with the physical cards instead, or lend an Android phone
+for that seat.
+
+</details>
+
+<details>
+<summary><strong>Why does it ask for camera and internet permissions?</strong></summary>
+
+The camera reads the board's QR code on **Join a Game**, and `INTERNET` with
+`ACCESS_NETWORK_STATE` is what lets the board and the phones talk over your own
+Wi-Fi and lets the release card check GitHub. `REQUEST_INSTALL_PACKAGES` is what
+lets the app hand a downloaded update to Android's installer. A device without a
+camera can still install, and solo play uses none of them except the release
+check.
+
+</details>
+
+<details>
+<summary><strong>Is it free? Is there an account?</strong></summary>
+
+Yes, free under the MIT licence. No account, no ads, no purchases, no
+subscription, no analytics.
+
+</details>
+
+<details>
+<summary><strong>What happens to my saved matches when I update or uninstall?</strong></summary>
+
+Updating means installing a newer APK over the old one, or letting the app
+fetch it: matches, history and settings are kept. Uninstalling deletes them,
+because everything lives in one SQLite file on the device and nowhere else.
+
+</details>
+
+<details>
+<summary><strong>Is this an official Avalon product?</strong></summary>
+
+No. It is an unofficial, fan-made companion for *The Resistance: Avalon*, and it
+is not affiliated with or endorsed by the game's publisher.
+
+</details>
 
 ---
 

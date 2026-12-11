@@ -1627,17 +1627,44 @@ nothing reads.
 | Device | **Galaxy A36 (SM-A366B) over USB**: 1.10.1+34 installed over 1.10.0; Settings → About reads **1.10.1** with no phase suffix, and Credits read "Design and build: Akiprofit" |
 | Release APK | Signed **1.10.1+34** release build (71.8 MB); SHA-256 673644FBDA6DA6DF3317C08ECACCD4C01E6DC49F3CD503E269D640BF3B10293D. A stray 216 KB PDF that had appeared in `assets/audio/voices/Grok/fil/` was moved out before this build, so the asset tree holds only the voice recordings again |
 
+## One app, a quest board, and the full table - 1.13.0
+
+The split lasted eight days. `Virtual Avalon` is archived and the board is back
+inside the companion: one APK, one install, and Settings → Table mode → **What is
+this device?** decides whether that device hosts the room or takes a seat. The
+board binary that contained no character data was a good structural argument, but
+one APK that hosts, narrates and plays is what the table installs, and the host
+can hold the deal in memory without writing it anywhere.
+
+Phases 2 to 5 of the proposal shipped with it: the MC's roster picker opens the
+same composition editor the solo game uses, the character is dealt to the phone
+and revealed by holding the card for three seconds, votes are cast on the pack's
+own card and revealed together, mission cards turn over on the phone, and the
+board is one carved quest slab with the quest path, the rejection rail, the King
+announcement and the vote verdict. The Lady of the Lake is an optional token over
+the top, and the narrator moved into a dock beneath the board.
+
+Two smaller findings from the split survived: the host re-reads its Wi-Fi address
+every ten seconds while a room is open, and it never advertises a cellular
+interface. The roster picker was fixed for a sideways phone, where the Lady
+switch and the last characters used to be unreachable, and the private card no
+longer prints who you know — the night is where eyes open, and the app stays out
+of it.
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 688 tests pass |
+| Release APK | Signed **1.13.0+37** (96 016 480 bytes, 91.6 MB); SHA-256 `9C66ECCE3E8731C7008150CEFFF848052CBDB83C9D44263245426862D627746C` |
+| Device | **Not run**: no phone was attached during this release. The update flow — Wi-Fi check, streamed download, Android's installer — is the one path covered by tests only, because no published release is newer than 1.13.0 to walk it against |
+| Privacy | `role_deal.dart` is the only file in `lib/` that can hold the seat→character map; the board prints no character, and the deal is never written to disk, a log, a history row or a public frame |
+
 ## Next phase
 
-No phase is scheduled: **1.11.0** is the current build (2026-11-26). It adds Phase 1
-of Table Mode — a room, a code, a QR and live seats, with no characters — and with
-it the two-app split: the board is now its own app, `Virtual Avalon`. Phases 2–5
-(cast picker, sealed deal, votes, quest cards, board skin) are not built and are
-not scheduled. The 1.10.1 About-panel fix, 1.10.0's big table, 1.9.0's round cues
-and 1.5.0's voice packs ship inside it, and 1.0.0–1.3.1 remain
-verified on the phone. The
-voice import still needs a real zip — Okley proves the bundled path, not the import path. Work
-after that is maintenance rather than plan phases — lifting the `path_provider_android` pin now
-that the NDK is installed, split-per-abi APKs if download size matters (the camera scanner took the
-universal APK from 71.8 MB to 89.2 MB), commissioned artwork to
-replace the public-domain plates, or a Play Store listing with its own upload key.
+No phase is scheduled: **1.13.0** is the current build (2026-12-04). The numbered
+phases are all complete, and the Table Mode proposal is now fully shipped inside
+the companion, so what is left is maintenance rather than plan work — walking the
+update flow on a real phone, split-per-abi APKs if download size matters (the
+universal APK is 91.6 MB), commissioned artwork to replace the public-domain
+plates, or a Play Store listing with its own upload key. The voice import still
+needs a real zip — Okley proves the bundled path, not the import path.
