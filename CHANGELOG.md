@@ -3,6 +3,26 @@
 All notable changes to Avalon Companion are recorded here. One entry per completed
 development phase, in the order the plan defines them.
 
+## [1.14.1] — A cleaner Home header (2026-12-26)
+
+### Changed
+
+- **The Home header drops the ring seal.** The `AvalonSeal` emblem was painted inside a
+  stretched column, so its outer rings took the full column width instead of the square box
+  and overlapped the wordmark. Home now goes straight from its top margin into **AVALON** and
+  **COMPANION**, and the unused `avalon_seal.dart` widget is deleted. No other screen, saved
+  match or setting changes.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 692 tests pass |
+| Home header | Rendered at phone size; wordmark clears the top with no ring or overflow |
+| Release APK | Signed **1.14.1+39** (96 163 864 bytes, 91.7 MB); SHA-256 `8AA50426E4D25C25A19CCF3C7E04DE722659D10C83515B4E236C14BE7AEC0EB6` |
+| Device | **Not run**: no phone was attached during this release |
+
 ## [1.14.0] — Ember Ring opening (2026-12-26)
 
 ### Changed

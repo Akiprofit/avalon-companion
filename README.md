@@ -12,7 +12,7 @@
   <a href="https://github.com/Akiprofit/avalon-companion/releases/latest">
     <img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-C5A15B?style=for-the-badge&logo=android&logoColor=0B0E14" />
   </a>
-  <img alt="Version 1.14.0" src="https://img.shields.io/badge/version-1.14.0-0B0E14?style=for-the-badge" />
+  <img alt="Version 1.14.1" src="https://img.shields.io/badge/version-1.14.1-0B0E14?style=for-the-badge" />
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-3D9B72?style=for-the-badge" />
 </p>
 
@@ -429,6 +429,11 @@ docs/previews/         the screenshots used by this README
 
 ## Status
 
+**v1.14.1** — A cleaner Home header. The ring seal that stretched across the top
+of Home and overlapped the wordmark is gone. Home now opens straight from its
+top margin to **AVALON** / **COMPANION**, and the unused seal widget was
+removed. No other screen, saved match or setting changes.
+
 **v1.14.0** — Ember Ring opening. Screen 01 is now the approved 4.3-second opening:
 gold embers rise on the dark stage while a ring draws itself, flashes, and opens
 like an iris onto the Avalon lake; the shield crest, **AVALON**, **COMPANION**, the
@@ -570,9 +575,9 @@ resolution and the 4th-quest two-fail rule, assassination outcome, results,
 history, resume, settings and the MC PIN.
 
 Every release is verified by `flutter analyze` and the full test suite - **692
-tests** as of 1.14.0. Device passes, where one was run, are recorded beside each
+tests** as of 1.14.1. Device passes, where one was run, are recorded beside each
 release in [`CHANGELOG.md`](CHANGELOG.md); 1.13.0 records that its update flow was
-not walked on a device, and 1.14.0 records that no phone was attached. The
+not walked on a device, and 1.14.0 and 1.14.1 record that no phone was attached. The
 screenshots above were taken on Android emulators,
 not a physical phone or tablet. Tablet sizes are covered by widget tests.
 See [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md) for the phase table,

@@ -11,7 +11,6 @@ import '../../core/theme/app_text.dart';
 import '../../core/theme/artwork.dart';
 import '../../core/widgets/avalon_bottom_navigation.dart';
 import '../../core/widgets/avalon_screen.dart';
-import '../../core/widgets/avalon_seal.dart';
 import '../../core/widgets/gold_divider.dart';
 import '../../core/widgets/medieval_card.dart';
 import '../../core/widgets/primary_button.dart';
@@ -55,8 +54,6 @@ class HomeScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(height: compact ? Space.xs : Space.md),
-            AvalonSeal(size: compact ? 92 : 168),
             SizedBox(height: compact ? Space.xs : Space.md),
             Text(
               'AVALON',

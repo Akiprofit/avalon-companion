@@ -1,7 +1,7 @@
 /// Static app metadata shown on the About section and the home footer.
 abstract final class AppInfo {
   static const name = 'Avalon Companion';
-  static const version = '1.14.0';
+  static const version = '1.14.1';
   static const repository = 'Akiprofit/avalon-companion';
   static const releasesUrl =
       'https://github.com/Akiprofit/avalon-companion/releases/latest';

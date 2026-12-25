@@ -1685,9 +1685,25 @@ both fit without overflow.
 | Release APK | Signed **1.14.0+38** (96 163 868 bytes, 91.7 MB); SHA-256 `0A28FB193640FC79FC6EC525453DD324E13065D2107EF0DB13EF7B3639976369` |
 | Device | **Not run**: no phone was attached during this release; the opening and hand-off are covered by widget tests only |
 
+## A cleaner Home header - 1.14.1
+
+The Home screen's ring seal was painted inside the column's stretched width
+instead of a square: the outer rings grew to the full content width and sat over
+the wordmark. The header now goes straight from its top margin into AVALON and
+COMPANION, and the unused `avalon_seal.dart` widget was removed. Nothing else in
+the app changed.
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 692 tests pass |
+| Home header | Rendered at phone size; wordmark clears the top with no ring or overflow |
+| Release APK | Signed **1.14.1+39** (96 163 864 bytes, 91.7 MB); SHA-256 `8AA50426E4D25C25A19CCF3C7E04DE722659D10C83515B4E236C14BE7AEC0EB6` |
+| Device | **Not run**: no phone was attached during this release |
+
 ## Next phase
 
-No phase is scheduled: **1.14.0** is the current build (2026-12-26). The numbered
+No phase is scheduled: **1.14.1** is the current build (2026-12-26). The numbered
 phases are all complete, and the Table Mode proposal is now fully shipped inside
 the companion, so what is left is maintenance rather than plan work — walking the
 update flow on a real phone, split-per-abi APKs if download size matters (the
