@@ -1659,9 +1659,35 @@ of it.
 | Device | **Not run**: no phone was attached during this release. The update flow — Wi-Fi check, streamed download, Android's installer — is the one path covered by tests only, because no published release is newer than 1.13.0 to walk it against |
 | Privacy | `role_deal.dart` is the only file in `lib/` that can hold the seat→character map; the board prints no character, and the deal is never written to disk, a log, a history row or a public frame |
 
+## The Ember Ring opening - 1.14.0
+
+Screen 01 had been the same short fade since the first release. The approved
+Ember Ring direction replaces it: a dark stage with rising gold embers, a ring
+that draws itself around the crest and turns, a flash that opens like an iris
+onto `avalon.jpg`, and then the shield seal, wordmark, rule and tagline settling
+before the lockup fades and Home takes over at 4.0 seconds. The whole sequence
+runs 4.3 seconds on one controller with keyframe tracks in
+`lib/app/splash_painters.dart`; under reduced motion it paints the settled
+lockup without a moving part, holds the old 1.4-second beat and opens Home.
+
+No asset or dependency was added: the stage paints with the existing palette
+tokens, `AppText` styles, spacing tokens and `Artwork.splash`. The lockup scales
+down inside its margins so a 320 px portrait phone and a short landscape phone
+both fit without overflow.
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 692 tests pass |
+| Opening timeline | Widget tests pin 2.0 s and 3.9 s still on the opening stage and the hand-off to Home at 4.0 s |
+| Reduced motion | Settled lockup, still, with the 1.4 s hold and then Home |
+| Layout | 320 px portrait and 640 x 360 short landscape render with no overflow |
+| Release APK | Signed **1.14.0+38** (96 163 868 bytes, 91.7 MB); SHA-256 `0A28FB193640FC79FC6EC525453DD324E13065D2107EF0DB13EF7B3639976369` |
+| Device | **Not run**: no phone was attached during this release; the opening and hand-off are covered by widget tests only |
+
 ## Next phase
 
-No phase is scheduled: **1.13.0** is the current build (2026-12-04). The numbered
+No phase is scheduled: **1.14.0** is the current build (2026-12-26). The numbered
 phases are all complete, and the Table Mode proposal is now fully shipped inside
 the companion, so what is left is maintenance rather than plan work — walking the
 update flow on a real phone, split-per-abi APKs if download size matters (the

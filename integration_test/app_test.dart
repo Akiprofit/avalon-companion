@@ -1,5 +1,6 @@
 import 'package:avalon_companion/app/app.dart';
 import 'package:avalon_companion/app/bootstrap.dart';
+import 'package:avalon_companion/app/splash_screen.dart';
 import 'package:avalon_companion/database/database_provider.dart';
 import 'package:avalon_companion/game_engine/controllers/game_session_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,12 +26,18 @@ void main() {
   ///
   /// `pumpAndSettle` waits for every animation on screen to finish, and each
   /// screen's background plate drifts for twenty-four seconds, so on a phone it
-  /// turns every step into half a minute. Route transitions and the splash timer
-  /// are over inside two seconds; the drift is decoration and does not need to
-  /// be waited for.
+  /// turns every step into half a minute. Route transitions are over inside two
+  /// seconds and the Ember Ring opening hands over to Home at 4.0 s; the drift
+  /// is decoration and does not need to be waited for. The first call after
+  /// `bootstrap()` keeps pumping until the opening has handed off.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 200));
+    }
+    if (find.byType(SplashScreen).evaluate().isNotEmpty) {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
     }
   }
 

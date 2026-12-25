@@ -32,10 +32,10 @@ void main() {
 
   List<Map<String, Object>> apkAssets(String tag) => [
     {
-      'name': 'Avalon-Companion-1.14.0.apk',
+      'name': 'Avalon-Companion-1.15.0.apk',
       'browser_download_url':
           'https://github.com/Akiprofit/avalon-companion/releases/download/'
-          '$tag/Avalon-Companion-1.14.0.apk',
+          '$tag/Avalon-Companion-1.15.0.apk',
     },
   ];
 
@@ -53,7 +53,7 @@ void main() {
             UpdateService(client: client),
           ),
           updateDownloaderProvider.overrideWithValue(
-            downloader ?? _FakeDownloader(File('Avalon-Companion-1.14.0.apk')),
+            downloader ?? _FakeDownloader(File('Avalon-Companion-1.15.0.apk')),
           ),
           hostServicesProvider.overrideWithValue(host ?? _FakeHost()),
           updateLauncherProvider.overrideWithValue((uri) async {
@@ -96,11 +96,11 @@ void main() {
   ) async {
     final host = _FakeHost();
     final downloader = _FakeDownloader(
-      File('Avalon-Companion-1.14.0.apk'),
+      File('Avalon-Companion-1.15.0.apk'),
     );
     const apk =
         'https://github.com/Akiprofit/avalon-companion/releases/download/'
-        'v1.14.0/Avalon-Companion-1.14.0.apk';
+        'v1.15.0/Avalon-Companion-1.15.0.apk';
 
     await pumpCard(
       tester,
@@ -113,10 +113,10 @@ void main() {
         );
         return http.Response(
           releaseBody(
-            tag: 'v1.14.0',
+            tag: 'v1.15.0',
             assets: [
               {
-                'name': 'Avalon-Companion-1.14.0.apk',
+                'name': 'Avalon-Companion-1.15.0.apk',
                 'browser_download_url': apk,
               },
             ],
@@ -130,8 +130,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Update available'), findsOneWidget);
-    expect(find.textContaining('Version 1.14.0'), findsOneWidget);
-    expect(find.text('v1.14.0'), findsOneWidget);
+    expect(find.textContaining('Version 1.15.0'), findsOneWidget);
+    expect(find.text('v1.15.0'), findsOneWidget);
     expect(find.byKey(const Key('update_download')), findsOneWidget);
     expect(find.byKey(const Key('update_release_page')), findsOneWidget);
 
@@ -152,7 +152,7 @@ void main() {
       downloader: downloader,
       client: MockClient(
         (_) async => http.Response(
-          releaseBody(tag: 'v1.14.0', assets: apkAssets('v1.14.0')),
+          releaseBody(tag: 'v1.15.0', assets: apkAssets('v1.15.0')),
           200,
         ),
       ),
@@ -168,7 +168,7 @@ void main() {
     expect(find.byKey(const Key('update_progress')), findsOneWidget);
     expect(find.textContaining('50%'), findsOneWidget);
 
-    downloader.completer.complete(File('Avalon-Companion-1.14.0.apk'));
+    downloader.completer.complete(File('Avalon-Companion-1.15.0.apk'));
     await tester.pumpAndSettle();
 
     expect(find.text('Ready to install'), findsOneWidget);
@@ -176,7 +176,7 @@ void main() {
 
   testWidgets('mobile data refuses the download', (tester) async {
     final host = _FakeHost(connection: ConnectionKind.mobile);
-    final downloader = _FakeDownloader(File('Avalon-Companion-1.14.0.apk'));
+    final downloader = _FakeDownloader(File('Avalon-Companion-1.15.0.apk'));
 
     await pumpCard(
       tester,
@@ -184,7 +184,7 @@ void main() {
       downloader: downloader,
       client: MockClient(
         (_) async => http.Response(
-          releaseBody(tag: 'v1.14.0', assets: apkAssets('v1.14.0')),
+          releaseBody(tag: 'v1.15.0', assets: apkAssets('v1.15.0')),
           200,
         ),
       ),
@@ -213,7 +213,7 @@ void main() {
       host: host,
       client: MockClient(
         (_) async => http.Response(
-          releaseBody(tag: 'v1.14.0', assets: apkAssets('v1.14.0')),
+          releaseBody(tag: 'v1.15.0', assets: apkAssets('v1.15.0')),
           200,
         ),
       ),
@@ -274,7 +274,7 @@ void main() {
       tester,
       opened: opened,
       client: MockClient(
-        (_) async => http.Response(releaseBody(tag: 'v1.14.0'), 200),
+        (_) async => http.Response(releaseBody(tag: 'v1.15.0'), 200),
       ),
     );
 
@@ -285,7 +285,7 @@ void main() {
 
     expect(
       opened.single.toString(),
-      'https://github.com/Akiprofit/avalon-companion/releases/tag/v1.14.0',
+      'https://github.com/Akiprofit/avalon-companion/releases/tag/v1.15.0',
     );
   });
 

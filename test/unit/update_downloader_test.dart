@@ -9,11 +9,11 @@ import 'package:http/testing.dart';
 /// The APK is written to the app cache, one at a time, and cleared later.
 void main() {
   const release = AppRelease(
-    version: '1.14.0',
-    tag: 'v1.14.0',
+    version: '1.15.0',
+    tag: 'v1.15.0',
     releaseUrl:
-        'https://github.com/Akiprofit/avalon-companion/releases/tag/v1.14.0',
-    apkUrl: 'https://example.com/Avalon-Companion-1.14.0.apk',
+        'https://github.com/Akiprofit/avalon-companion/releases/tag/v1.15.0',
+    apkUrl: 'https://example.com/Avalon-Companion-1.15.0.apk',
   );
 
   late Directory directory;
@@ -47,7 +47,7 @@ void main() {
 
     expect(file.existsSync(), isTrue);
     expect(file.lengthSync(), 100);
-    expect(file.path, endsWith('Avalon-Companion-1.14.0.apk'));
+    expect(file.path, endsWith('Avalon-Companion-1.15.0.apk'));
     expect(received.last, 100);
   });
 
@@ -71,7 +71,7 @@ void main() {
         .where((file) => file.path.toLowerCase().endsWith('.apk'))
         .toList();
     expect(apks, hasLength(1));
-    expect(apks.single.path, endsWith('Avalon-Companion-1.14.0.apk'));
+    expect(apks.single.path, endsWith('Avalon-Companion-1.15.0.apk'));
   });
 
   test('cleanup removes every APK but leaves other files alone', () async {
@@ -120,8 +120,8 @@ void main() {
 
   test('a release without an APK is refused', () async {
     const noApk = AppRelease(
-      version: '1.14.0',
-      tag: 'v1.14.0',
+      version: '1.15.0',
+      tag: 'v1.15.0',
       releaseUrl: 'https://example.com/release',
     );
     final downloader = HttpUpdateDownloader(

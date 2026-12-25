@@ -18,10 +18,10 @@ void main() {
         'https://github.com/Akiprofit/avalon-companion/releases/tag/$tag',
     'assets': [
       {
-        'name': 'Avalon-Companion-1.14.0.apk',
+        'name': 'Avalon-Companion-1.15.0.apk',
         'browser_download_url':
             'https://github.com/Akiprofit/avalon-companion/releases/download/'
-            '$tag/Avalon-Companion-1.14.0.apk',
+            '$tag/Avalon-Companion-1.15.0.apk',
       },
     ],
   });
@@ -55,7 +55,7 @@ void main() {
     final c = container(
       client: MockClient((_) async {
         calls++;
-        return http.Response(releaseBody('v1.14.0'), 200);
+        return http.Response(releaseBody('v1.15.0'), 200);
       }),
     );
 
@@ -63,7 +63,7 @@ void main() {
 
     expect(calls, 1);
     expect(c.read(updateControllerProvider).status, UpdateStatus.available);
-    expect(c.read(updateControllerProvider).release?.version, '1.14.0');
+    expect(c.read(updateControllerProvider).release?.version, '1.15.0');
   });
 
   test('an automatic pass does not replace an offered update', () async {
@@ -71,7 +71,7 @@ void main() {
     final c = container(
       client: MockClient((_) async {
         calls++;
-        return http.Response(releaseBody('v1.14.0'), 200);
+        return http.Response(releaseBody('v1.15.0'), 200);
       }),
     );
 
@@ -90,7 +90,7 @@ void main() {
       connection: ConnectionKind.mobile,
       client: MockClient((_) async {
         calls++;
-        return http.Response(releaseBody('v1.14.0'), 200);
+        return http.Response(releaseBody('v1.15.0'), 200);
       }),
     );
 
@@ -129,7 +129,7 @@ void main() {
       connection: ConnectionKind.mobile,
       client: MockClient((_) async {
         calls++;
-        return http.Response(releaseBody('v1.14.0'), 200);
+        return http.Response(releaseBody('v1.15.0'), 200);
       }),
     );
 
@@ -145,7 +145,7 @@ void main() {
       connection: ConnectionKind.mobile,
       downloader: downloader,
       client: MockClient(
-        (_) async => http.Response(releaseBody('v1.14.0'), 200),
+        (_) async => http.Response(releaseBody('v1.15.0'), 200),
       ),
     );
 
@@ -156,7 +156,7 @@ void main() {
     final state = c.read(updateControllerProvider);
     expect(state.status, UpdateStatus.failed);
     expect(state.message, 'Connect to Wi-Fi to download the update.');
-    expect(state.release?.version, '1.14.0');
+    expect(state.release?.version, '1.15.0');
   });
 
   test('a download reports progress and hands the APK to the installer', () async {
@@ -174,7 +174,7 @@ void main() {
 
     c = container(
       client: MockClient(
-        (_) async => http.Response(releaseBody('v1.14.0'), 200),
+        (_) async => http.Response(releaseBody('v1.15.0'), 200),
       ),
       downloader: downloader,
       host: host,
@@ -199,7 +199,7 @@ void main() {
     final host = _FakeHost(outcome: InstallOutcome.needsPermission);
     final c = container(
       client: MockClient(
-        (_) async => http.Response(releaseBody('v1.14.0'), 200),
+        (_) async => http.Response(releaseBody('v1.15.0'), 200),
       ),
       host: host,
     );

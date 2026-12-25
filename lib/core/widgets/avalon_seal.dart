@@ -7,8 +7,8 @@ import '../theme/app_colors.dart';
 /// The product's mark: the five quests set around the table.
 ///
 /// Two thin rings and five gold notches, with the moon-shield at the centre.
-/// It is drawn rather than lit, so the same mark works on the splash, the home
-/// screen and any empty state without becoming a glow.
+/// It is drawn rather than lit, so the same mark works on the home screen and
+/// any empty state without becoming a glow.
 class AvalonSeal extends StatelessWidget {
   const AvalonSeal({super.key, this.size = 168, this.iconSize});
 

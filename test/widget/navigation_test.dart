@@ -13,7 +13,7 @@ void main() {
 
     await tester.pumpWidget(const ProviderScope(child: AvalonApp()));
     await tester.pumpAndSettle();
-    // Splash holds for 1.4s then hands over to Home.
+    // pumpAndSettle has already run the Ember Ring opening through to Home.
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
   }

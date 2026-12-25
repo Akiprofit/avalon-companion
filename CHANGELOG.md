@@ -3,6 +3,34 @@
 All notable changes to Avalon Companion are recorded here. One entry per completed
 development phase, in the order the plan defines them.
 
+## [1.14.0] — Ember Ring opening (2026-12-26)
+
+### Changed
+
+- **Screen 01 is the Ember Ring opening.** The short fade is replaced by the approved
+  4.3-second cinematic. Gold embers drift up the dark stage while a ring draws itself around the
+  crest, turns, flashes, and opens like an iris onto the Avalon lake. The shield seal, a wide-tracked
+  `AVALON`, `COMPANION`, the hairline rule and the tagline settle one after another, then the
+  lockup fades and hands the stage to Home at 4.0 seconds. The timeline lives in one set of
+  keyframe tracks (`lib/app/splash_painters.dart`) and paints with the existing colour, type and
+  spacing tokens, Cinzel and Inter, and `avalon.jpg` — no new assets or dependencies.
+- **The opening holds up on every screen and respects reduced motion.** The lockup scales down
+  inside the safe margins instead of overflowing a 320 px portrait phone or a short landscape
+  screen. With Android's remove-animations setting on, the settled lockup is shown without embers,
+  ring or fade for 1.4 seconds and then Home opens directly.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 692 tests pass |
+| Opening timeline | Widget tests pin 2.0 s and 3.9 s still on the opening stage and the hand-off to Home at 4.0 s |
+| Reduced motion | Settled lockup, still, with the 1.4 s hold and then Home |
+| Layout | 320 px portrait and 640 × 360 short landscape render with no overflow |
+| Release APK | Signed **1.14.0+38** (96 163 868 bytes, 91.7 MB); SHA-256 `0A28FB193640FC79FC6EC525453DD324E13065D2107EF0DB13EF7B3639976369` |
+| Device | **Not run**: no phone was attached during this release. The animation and hand-off are covered by widget tests only |
+
 ## [1.13.0] — One app, a quest board, and the full table (2026-12-04)
 
 ### Changed
