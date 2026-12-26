@@ -3,6 +3,41 @@
 All notable changes to Avalon Companion are recorded here. One entry per completed
 development phase, in the order the plan defines them.
 
+## [1.14.2] — Updates that install, and only for this phone (2026-12-26)
+
+### Fixed
+
+- **The in-app update opens Android's installer again.** The host channel read the APK
+  path from a map key while the app sends it as a plain string, so `installApk` always
+  received null and the card reported "The update could not be opened. Try the release
+  page." The path is now passed through as sent: the first attempt opens Android's
+  "install unknown apps" page when permission is missing, and **Open installer** hands
+  the downloaded file to the system installer.
+
+### Changed
+
+- **Updates download only the build for this phone.** Releases now ship per-ABI APKs -
+  `-arm64-v8a.apk`, `-armeabi-v7a.apk` and `-x86_64.apk` - instead of one universal APK
+  holding every architecture. The app reads its own processor from the running process
+  and asks GitHub for that split only. A release that carries the older universal APK
+  still updates, a missing split falls back to a universal asset, and a split built for
+  another processor is never handed to the installer. Android verifies a complete signed
+  APK on every update - byte-level patches are not possible for sideloaded builds without
+  a signing server - so the saving comes from dropping the two architectures the phone
+  does not use, not from patching changed files. Flutter's split version codes are
+  **2040** for arm64-v8a, **1040** for armeabi-v7a and **4040** for x86_64 - all
+  above 1.14.1's 39 - so Android accepts each split as an update.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 700 tests pass |
+| Asset choice | Unit tests pin arm64-v8a / armeabi-v7a / x86_64 selection, universal fallback, and refusal of another processor's split |
+| Release APKs | Signed **1.14.2** split per ABI, same certificate as 1.14.1: arm64-v8a versionCode **2040**, 45 077 614 bytes (43.0 MB), SHA-256 `0FC116542BD4C9C928519FA193E5E42C677C7B64946D09BA073DC2650AD3C2C2`; armeabi-v7a versionCode **1040**, 41 307 870 bytes (39.4 MB), SHA-256 `EDC3BD30AECAAD564D83B7934CA6F8DCF6154852DF5914AFCE4216DFE477E1E4`; x86_64 versionCode **4040**, 47 436 908 bytes (45.2 MB), SHA-256 `98F507345436BC7C67588E41C528BB4027F7A83411BF2061AFBABC5237CE6EA5` |
+| Device | **Not run**: no phone was attached during this release, so the fixed installer hand-off still needs one tap on a real phone to confirm end to end |
+
 ## [1.14.1] — A cleaner Home header (2026-12-26)
 
 ### Changed

@@ -101,7 +101,10 @@ class MainActivity : FlutterActivity() {
                     result.success(true)
                 }
                 "connectionKind" -> result.success(connectionKind())
-                "installApk" -> installApk(call.argument<String>("path"), result)
+                // The Dart side sends the file path as a plain string, not a
+                // map. Reading it with argument("path") always returned null
+                // and every install reported failure.
+                "installApk" -> installApk(call.arguments as? String, result)
                 else -> result.notImplemented()
             }
         }

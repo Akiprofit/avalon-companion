@@ -1701,12 +1701,44 @@ the app changed.
 | Release APK | Signed **1.14.1+39** (96 163 864 bytes, 91.7 MB); SHA-256 `8AA50426E4D25C25A19CCF3C7E04DE722659D10C83515B4E236C14BE7AEC0EB6` |
 | Device | **Not run**: no phone was attached during this release |
 
+## Update fix and per-ABI downloads - 1.14.2
+
+The update card's "The update could not be opened. Try the release page." failure
+was a host-channel argument mismatch: the Dart side sends the APK path as a plain
+string on `installApk`, while `MainActivity` read it with `call.argument("path")`,
+which only works for a map. The path was always null and the method returned
+`failed` before ever reaching the permission check. It now reads the string
+directly, so the first attempt opens Android's "install unknown apps" page when
+needed and the next tap opens the system installer.
+
+Releases from 1.14.2 on are built with `flutter build apk --release --split-per-abi`
+and published as `Avalon-Companion-<version>-arm64-v8a.apk`,
+`-armeabi-v7a.apk` and `-x86_64.apk`. `UpdateService` reads the running process's
+ABI (`androidAbiName(Abi.current())`) and picks that split from the release
+assets, falling back to an older universal `Avalon-Companion-<version>.apk` when
+one is present and never offering another architecture's split. That drops a
+phone's update download from 91.7 MB to 43.0 MB (arm64-v8a), 39.4 MB
+(armeabi-v7a) or 45.2 MB (x86_64); Flutter offsets their versionCodes to 2040,
+1040 and 4040, all above 1.14.1's 39. True byte-level delta updates are not
+possible for sideloaded APKs: Android checks the signature over the whole
+installed APK on every update, and patching on the device would need the private
+signing key there.
+
+| Check | Result |
+| --- | --- |
+| `flutter analyze` | No issues found |
+| `flutter test` | 700 tests pass |
+| Asset choice | Unit tests pin arm64-v8a / armeabi-v7a / x86_64 selection, universal fallback, and refusal of another processor's split |
+| Release APKs | Signed split per ABI, same certificate as 1.14.1: arm64-v8a versionCode **2040**, 45 077 614 bytes (43.0 MB), SHA-256 `0FC116542BD4C9C928519FA193E5E42C677C7B64946D09BA073DC2650AD3C2C2`; armeabi-v7a versionCode **1040**, 41 307 870 bytes (39.4 MB), SHA-256 `EDC3BD30AECAAD564D83B7934CA6F8DCF6154852DF5914AFCE4216DFE477E1E4`; x86_64 versionCode **4040**, 47 436 908 bytes (45.2 MB), SHA-256 `98F507345436BC7C67588E41C528BB4027F7A83411BF2061AFBABC5237CE6EA5` |
+| Device | **Not run**: no phone was attached during this release, so the fixed installer hand-off still needs one tap on a real phone to confirm end to end |
+
 ## Next phase
 
-No phase is scheduled: **1.14.1** is the current build (2026-12-26). The numbered
+No phase is scheduled: **1.14.2** is the current build (2026-12-26). The numbered
 phases are all complete, and the Table Mode proposal is now fully shipped inside
-the companion, so what is left is maintenance rather than plan work — walking the
-update flow on a real phone, split-per-abi APKs if download size matters (the
-universal APK is 91.6 MB), commissioned artwork to replace the public-domain
-plates, or a Play Store listing with its own upload key. The voice import still
-needs a real zip — Okley proves the bundled path, not the import path.
+the companion, so what is left is maintenance rather than plan work - walking the
+fixed update flow and the per-ABI download on a real phone, commissioned artwork
+to replace the public-domain plates, optional on-demand voice packs if the base
+download should shrink further, or a Play Store listing with its own upload key.
+The voice import still needs a real zip - Okley proves the bundled path, not the
+import path.

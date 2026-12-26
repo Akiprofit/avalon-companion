@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -24,7 +25,10 @@ class AppRelease {
   /// The release page, used when the release carries no APK.
   final String releaseUrl;
 
-  /// The APK asset, when the release ships one.
+  /// The APK asset chosen for this device, when the release ships one.
+  ///
+  /// From 1.14.2 on this is the split built for the phone's processor, so an
+  /// update downloads only that architecture and not every ABI in one file.
   final String? apkUrl;
 
   /// What the browser should open: the APK when there is one, else the page.
@@ -67,11 +71,19 @@ class UpdateResult {
 /// update action. Nothing about the device is sent beyond the HTTP request
 /// itself; narrating, solo play and Table Mode never call it.
 class UpdateService {
-  UpdateService({http.Client? client, this.repository = AppInfo.repository})
-    : _client = client ?? http.Client();
+  UpdateService({
+    http.Client? client,
+    this.repository = AppInfo.repository,
+    String? deviceAbi,
+  }) : _client = client ?? http.Client(),
+       _deviceAbi = deviceAbi ?? currentAndroidAbi();
 
   final http.Client _client;
   final String repository;
+
+  /// The Android ABI name of the device running this app, e.g. `arm64-v8a`.
+  /// Null on desktop and in tests, where the universal asset is preferred.
+  final String? _deviceAbi;
 
   Uri get latestReleaseUri =>
       Uri.parse('https://api.github.com/repos/$repository/releases/latest');
@@ -139,7 +151,7 @@ class UpdateService {
   String? _apkFrom(Object? assets) {
     if (assets is! List) return null;
 
-    final urls = <String>[];
+    final candidates = <({String name, String url})>[];
     for (final asset in assets) {
       if (asset is! Map) continue;
       final name = asset['name'];
@@ -147,16 +159,82 @@ class UpdateService {
       if (name is String &&
           url is String &&
           name.toLowerCase().endsWith('.apk')) {
-        urls.add(url);
+        candidates.add((name: name.toLowerCase(), url: url));
       }
     }
-    if (urls.isEmpty) return null;
+    if (candidates.isEmpty) return null;
 
-    // Prefer the named release asset; fall back to the first APK.
-    for (final url in urls) {
-      if (url.toLowerCase().contains('avalon-companion')) return url;
+    // 1. The split built for this phone's processor. Releases from 1.14.2
+    //    carry one APK per ABI so the phone downloads only its own build
+    //    instead of a universal APK holding every architecture.
+    final abi = _deviceAbi;
+    if (abi != null) {
+      for (final candidate in candidates) {
+        if (_isAppAsset(candidate.name) &&
+            _isAbiSplit(candidate.name, abi)) {
+          return candidate.url;
+        }
+      }
     }
-    return urls.first;
+
+    // 2. A single universal APK, as releases before 1.14.2 published it, or
+    //    the fallback when this phone's ABI has no split of its own.
+    for (final candidate in candidates) {
+      if (_isAppAsset(candidate.name) && !_hasAbiSuffix(candidate.name)) {
+        return candidate.url;
+      }
+    }
+
+    // 3. Never hand a split built for a different processor to the installer.
+    //    Without a phone ABI (desktop, tests) any named APK will do.
+    if (abi == null) {
+      for (final candidate in candidates) {
+        if (_isAppAsset(candidate.name)) return candidate.url;
+      }
+      return candidates.first.url;
+    }
+    return null;
+  }
+
+  static const _abiSuffixes = [
+    'arm64-v8a',
+    'armeabi-v7a',
+    'x86_64',
+    'x86',
+    'riscv64',
+  ];
+
+  bool _isAppAsset(String name) => name.contains('avalon-companion');
+
+  bool _isAbiSplit(String name, String abi) {
+    final lower = abi.toLowerCase();
+    return name.endsWith('-$lower.apk') || name.endsWith('_$lower.apk');
+  }
+
+  bool _hasAbiSuffix(String name) {
+    return _abiSuffixes.any(
+      (abi) => name.endsWith('-$abi.apk') || name.endsWith('_$abi.apk'),
+    );
+  }
+}
+
+/// The APK asset suffix Android uses for this process's architecture, such as
+/// `arm64-v8a`, or null when [abi] is not an Android process.
+String? androidAbiName(Abi abi) {
+  if (abi == Abi.androidArm64) return 'arm64-v8a';
+  if (abi == Abi.androidArm) return 'armeabi-v7a';
+  if (abi == Abi.androidX64) return 'x86_64';
+  if (abi == Abi.androidIA32) return 'x86';
+  if (abi == Abi.androidRiscv64) return 'riscv64';
+  return null;
+}
+
+/// The Android ABI this app is running on, or null on any other platform.
+String? currentAndroidAbi() {
+  try {
+    return androidAbiName(Abi.current());
+  } catch (_) {
+    return null;
   }
 }
 

@@ -46,10 +46,11 @@ class UpdateCard extends ConsumerWidget {
     final message = switch (state.status) {
       UpdateStatus.available =>
         dense
-            ? 'Version ${release?.version ?? 'newer'} is ready. Download it in '
-                  'the app; your saved matches stay.'
+            ? 'Version ${release?.version ?? 'newer'} is ready. Only the '
+                  'build for this phone downloads; your saved matches stay.'
             : 'Version ${release?.version ?? 'newer'} is on GitHub. Download '
-                  'it in the app; your saved matches and settings stay.',
+                  'it in the app; only the APK built for this phone '
+                  'downloads, and your saved matches and settings stay.',
       UpdateStatus.downloading =>
         'Downloading version ${release?.version ?? ''} over Wi-Fi…',
       UpdateStatus.installing => 'Handing the download to Android…',
@@ -139,8 +140,8 @@ class UpdateCard extends ConsumerWidget {
           if (state.status == UpdateStatus.available && dense) ...[
             const SizedBox(height: Space.xxs),
             Text(
-              'Installed: ${AppInfo.version}. The APK downloads in the app and '
-              'opens Android\'s installer.',
+              'Installed: ${AppInfo.version}. Only this phone\'s APK '
+              'downloads, then Android\'s installer opens.',
               style: AppText.caption.copyWith(fontSize: 11),
             ),
           ],

@@ -12,7 +12,7 @@
   <a href="https://github.com/Akiprofit/avalon-companion/releases/latest">
     <img alt="Download the Android APK" src="https://img.shields.io/badge/Download-Android%20APK-C5A15B?style=for-the-badge&logo=android&logoColor=0B0E14" />
   </a>
-  <img alt="Version 1.14.1" src="https://img.shields.io/badge/version-1.14.1-0B0E14?style=for-the-badge" />
+  <img alt="Version 1.14.2" src="https://img.shields.io/badge/version-1.14.2-0B0E14?style=for-the-badge" />
   <img alt="Offline first" src="https://img.shields.io/badge/offline-first-3D9B72?style=for-the-badge" />
 </p>
 
@@ -429,7 +429,18 @@ docs/previews/         the screenshots used by this README
 
 ## Status
 
-**v1.14.1** — A cleaner Home header. The ring seal that stretched across the top
+**v1.14.2** - Updates that install, and only for this phone. The "Update failed"
+card came from the Android host reading the APK path from a map key while the
+app sends it as a plain string, so the installer was never called. The path is
+now passed through: Android asks once to allow installs from Avalon Companion,
+then **Open installer** opens the system installer. Releases now ship per-ABI
+APKs (`-arm64-v8a`, `-armeabi-v7a`, `-x86_64`), and the app downloads only the
+split for the phone's own processor instead of one universal file holding
+every architecture; older universal releases still update, and a split built
+for another processor is never offered. No saved matches, history or settings
+change.
+
+**v1.14.1** - A cleaner Home header. The ring seal that stretched across the top
 of Home and overlapped the wordmark is gone. Home now opens straight from its
 top margin to **AVALON** / **COMPANION**, and the unused seal widget was
 removed. No other screen, saved match or setting changes.
@@ -574,11 +585,11 @@ wheel and King selection, the discussion timer, team proposal and vote, quest
 resolution and the 4th-quest two-fail rule, assassination outcome, results,
 history, resume, settings and the MC PIN.
 
-Every release is verified by `flutter analyze` and the full test suite - **692
-tests** as of 1.14.1. Device passes, where one was run, are recorded beside each
+Every release is verified by `flutter analyze` and the full test suite - **700
+tests** as of 1.14.2. Device passes, where one was run, are recorded beside each
 release in [`CHANGELOG.md`](CHANGELOG.md); 1.13.0 records that its update flow was
-not walked on a device, and 1.14.0 and 1.14.1 record that no phone was attached. The
-screenshots above were taken on Android emulators,
+not walked on a device, and 1.14.0, 1.14.1 and 1.14.2 record that no phone was
+attached. The screenshots above were taken on Android emulators,
 not a physical phone or tablet. Tablet sizes are covered by widget tests.
 See [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md) for the phase table,
 [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) for the visual system and
